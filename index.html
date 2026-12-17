@@ -1,0 +1,1257 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VietJourney - Hệ Thống Thông Tin Du Lịch</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body { font-family: 'Segoe UI', system-ui, sans-serif; }
+        .tab-section { display: none; }
+        .tab-section.active { display: block; animation: fadeIn 0.25s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 flex flex-col min-h-screen">
+
+    <!-- THANH ĐIỀU HƯỚNG CHÍNH -->
+    <nav class="bg-white border-b border-slate-200 sticky top-0 z-50 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16 items-center">
+                <button onclick="switchTab('home')" class="flex items-center gap-2 text-emerald-700 font-bold text-xl">
+                    <i data-lucide="compass" class="w-7 h-7 text-emerald-600"></i>
+                    <span>VietJourney <span class="text-slate-400 font-normal text-sm hidden sm:inline">| Du Lịch Việt Nam</span></span>
+                </button>
+
+                <div class="flex items-center gap-1 sm:gap-4 text-sm sm:text-base font-medium">
+                    <button onclick="switchTab('home')" id="nav-home" class="nav-btn text-emerald-600 bg-emerald-50 px-3 py-1.5 rounded-lg flex items-center gap-1.5">
+                        <i data-lucide="search" class="w-4 h-4"></i> Tra cứu & Timeline
+                    </button>
+                    <button onclick="switchTab('tours')" id="nav-tours" class="nav-btn hover:text-emerald-600 px-3 py-1.5 rounded-lg flex items-center gap-1.5">
+                        <i data-lucide="map" class="w-4 h-4"></i> Tour Du Lịch
+                    </button>
+                    <button onclick="switchTab('hotels')" id="nav-hotels" class="nav-btn hover:text-emerald-600 px-3 py-1.5 rounded-lg flex items-center gap-1.5">
+                        <i data-lucide="building-2" class="w-4 h-4"></i> Khách Sạn & Ưu Đãi
+                    </button>
+                    
+                    <!-- Khu vực hiển thị trạng thái đăng nhập -->
+                    <div id="auth-nav-area" class="flex items-center gap-2"></div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- THÔNG BÁO HỆ THỐNG -->
+    <div id="toast-box" class="fixed bottom-5 right-5 z-50 space-y-2"></div>
+
+    <!-- NỘI DUNG CHÍNH -->
+    <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 w-full">
+
+        <!-- ========================================================= -->
+        <!-- 1. MÀN HÌNH TRANG CHỦ: TRA CỨU ĐA CHIỀU & TIMELINE AI     -->
+        <!-- ========================================================= -->
+        <section id="tab-home" class="tab-section active">
+            <div class="bg-gradient-to-r from-emerald-800 to-teal-700 rounded-2xl p-6 sm:p-10 text-white shadow-lg mb-8">
+                <div class="inline-block bg-emerald-950/50 text-emerald-200 text-xs font-bold px-3 py-1 rounded-full mb-3">
+                    Cổng thông tin du lịch VietJourney
+                </div>
+                <h1 class="text-2xl sm:text-4xl font-bold mb-2">Khám Phá Du Lịch Việt Nam Theo Dòng Thời Gian</h1>
+                <p class="text-emerald-100 text-sm sm:text-lg mb-6">Cấu trúc tập trung: Tỉnh/Thành → Địa điểm → Bài báo → Năm (Tích hợp AI tóm tắt).</p>
+
+                <div class="bg-white p-4 rounded-xl shadow-md text-slate-800 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+                    <div class="lg:col-span-2">
+                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Từ khóa</label>
+                        <input type="text" id="f-keyword" oninput="renderHome()" placeholder="Thử: Hội An, Phú Quốc, hải sản, văn hóa..." class="w-full px-3 py-2 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Tỉnh / Thành phố</label>
+                        <select id="f-tinh" onchange="onProvinceChange()" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white"></select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Địa điểm</label>
+                        <select id="f-diadiem" onchange="renderHome()" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white"></select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Năm (Timeline)</label>
+                        <select id="f-nam" onchange="renderHome()" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white">
+                            <option value="">-- Tất cả năm --</option>
+                            <option value="2026">Năm 2026</option>
+                            <option value="2025">Năm 2025</option>
+                            <option value="2024">Năm 2024</option>
+                            <option value="2023">Năm 2023</option>
+                            <option value="2022">Năm 2022</option>
+                            <option value="2021">Năm 2021</option>
+                        </select>
+                    </div>
+                    <div class="flex flex-col justify-end">
+                        <button onclick="resetFilters()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2 px-4 rounded-lg transition">
+                            Xóa bộ lọc
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Lọc nhanh theo Chủ đề -->
+                <div class="mt-4 flex flex-wrap items-center gap-2" id="topic-chips"></div>
+            </div>
+
+            <!-- Danh sách Địa điểm nổi bật -->
+            <h2 class="text-xl font-bold text-slate-800 mb-4 flex items-center gap-2">
+                <i data-lucide="map-pin" class="text-emerald-600"></i> Địa Điểm Du Lịch Nổi Bật
+            </h2>
+            <div id="grid-diadiem" class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10"></div>
+
+            <!-- Dòng thời gian & Bài báo -->
+            <p class="text-xs text-slate-500 mb-3">Mỗi địa điểm có mục tra cứu theo từng năm (2021–2026). Liên kết mở kết quả bài báo trên Google Tin tức theo địa điểm và năm đã chọn.</p>
+            <h2 class="text-xl font-bold text-slate-800 mb-6 flex items-center gap-2">
+                <i data-lucide="history" class="text-emerald-600"></i> Dòng Thời Gian & Bài Báo Tổng Hợp (<span id="count-baiviet">0</span> kết quả)
+            </h2>
+            <div id="timeline-list" class="relative border-l-4 border-emerald-500 ml-4 sm:ml-6 space-y-8 pb-4"></div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TRANG CHI TIẾT ĐỊA ĐIỂM DU LỊCH                          -->
+        <!-- ========================================================= -->
+        <section id="tab-destination" class="tab-section">
+            <div class="mb-5 flex items-center justify-between gap-3">
+                <button onclick="switchTab('home')" class="text-emerald-700 font-bold hover:underline">← Quay lại danh sách địa điểm</button>
+                <span class="text-xs text-slate-500">VietJourney • Hồ sơ điểm đến</span>
+            </div>
+            <div id="destination-detail"></div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- 2. MÀN HÌNH TOUR DU LỊCH & ĐẶT TOUR                       -->
+        <!-- ========================================================= -->
+        <section id="tab-tours" class="tab-section">
+            <h1 class="text-2xl font-bold text-slate-800 mb-6 flex items-center gap-2">
+                <i data-lucide="map" class="text-emerald-600"></i> Danh Sách Tour Du Lịch Trọn Gói
+            </h1>
+            <div id="grid-tours" class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-10"></div>
+
+            <div id="user-booked-section" class="bg-white rounded-xl p-6 shadow-sm border border-slate-200 hidden">
+                <h2 class="text-xl font-bold text-slate-800 mb-4">Lịch Sử Đặt Tour Của Bạn</h2>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead>
+                            <tr class="border-b border-slate-200 text-slate-500">
+                                <th class="py-3 px-4">Mã Đơn</th>
+                                <th class="py-3 px-4">Tên Tour</th>
+                                <th class="py-3 px-4">Ngày Đi</th>
+                                <th class="py-3 px-4">Số Người</th>
+                                <th class="py-3 px-4">Trạng Thái</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-user-bookings" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- 3. MÀN HÌNH KHÁCH SẠN ĐỐI TÁC & MÃ ƯU ĐÃI                 -->
+        <!-- ========================================================= -->
+        <section id="tab-hotels" class="tab-section">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div class="lg:col-span-2 space-y-6">
+                    <h1 class="text-2xl font-bold text-slate-800 flex items-center gap-2">
+                        <i data-lucide="building-2" class="text-emerald-600"></i> Hệ Thống Khách Sạn Đối Tác
+                    </h1>
+                    <div id="list-hotels" class="space-y-6"></div>
+                </div>
+                <div>
+                    <h2 class="text-2xl font-bold text-slate-800 mb-6 flex items-center gap-2">
+                        <i data-lucide="ticket" class="text-amber-500"></i> Mã Ưu Đãi Thành Viên
+                    </h2>
+                    <div id="list-vouchers" class="space-y-4"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- 4. MÀN HÌNH ĐĂNG NHẬP & ĐĂNG KÝ                           -->
+        <!-- ========================================================= -->
+        <section id="tab-auth" class="tab-section">
+            <div class="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-8 mt-4">
+                <div class="bg-white p-8 rounded-2xl shadow-sm border border-slate-200">
+                    <h2 class="text-2xl font-bold text-slate-800 mb-2">Đăng Nhập VietJourney</h2>
+                    <p class="text-xs text-slate-500 mb-6 bg-slate-100 p-2.5 rounded-lg">
+                        Tài khoản dùng thử:<br>
+                        • Khách hàng: <b>khachhang</b> / <b>123456</b><br>
+                        • Quản trị viên: <b>admin</b> / <b>123456</b>
+                    </p>
+                    <form onsubmit="handleLogin(event)" class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-semibold mb-1">Tên đăng nhập</label>
+                            <input type="text" id="login-user" required class="w-full px-4 py-2.5 border border-slate-300 rounded-lg">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold mb-1">Mật khẩu</label>
+                            <input type="password" id="login-pass" required class="w-full px-4 py-2.5 border border-slate-300 rounded-lg">
+                        </div>
+                        <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-lg">Đăng Nhập</button>
+                    </form>
+                </div>
+
+                <div class="bg-white p-8 rounded-2xl shadow-sm border border-slate-200">
+                    <h2 class="text-2xl font-bold text-slate-800 mb-2">Đăng Ký Thành Viên Mới</h2>
+                    <p class="text-sm text-slate-500 mb-6">Tự động kích hoạt hạng thành viên Đồng.</p>
+                    <form onsubmit="handleRegister(event)" class="space-y-3">
+                        <input type="text" id="reg-name" placeholder="Họ và tên *" required class="w-full px-4 py-2 border border-slate-300 rounded-lg">
+                        <input type="email" id="reg-email" placeholder="Email *" required class="w-full px-4 py-2 border border-slate-300 rounded-lg">
+                        <input type="text" id="reg-user" placeholder="Tên đăng nhập *" required class="w-full px-4 py-2 border border-slate-300 rounded-lg">
+                        <input type="password" id="reg-pass" placeholder="Mật khẩu *" required class="w-full px-4 py-2 border border-slate-300 rounded-lg">
+                        <button type="submit" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-bold py-3 rounded-lg">Tạo Tài Khoản</button>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- 5. MÀN HÌNH HỒ SƠ CÁ NHÂN & HẠNG THÀNH VIÊN               -->
+        <!-- ========================================================= -->
+        <section id="tab-profile" class="tab-section">
+            <div id="profile-content" class="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-8"></div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- 6. MÀN HÌNH QUẢN TRỊ VIÊN (ADMIN DASHBOARD)               -->
+        <!-- ========================================================= -->
+        <section id="tab-admin" class="tab-section">
+            <h1 class="text-2xl font-bold text-slate-800 mb-6 flex items-center gap-2">
+                <i data-lucide="shield-check" class="text-amber-600"></i> Bảng Điều Khiển Quản Trị Viên - VietJourney
+            </h1>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- Quản lý đơn đặt tour -->
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 lg:col-span-2">
+                    <h2 class="text-lg font-bold text-slate-800 mb-4">1. Quản Lý Yêu Cầu Đặt Tour</h2>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm border-collapse">
+                            <thead>
+                                <tr class="border-b border-slate-200 text-slate-500">
+                                    <th class="py-2 px-3">Mã</th>
+                                    <th class="py-2 px-3">Khách Hàng</th>
+                                    <th class="py-2 px-3">Tour</th>
+                                    <th class="py-2 px-3">Ngày Đi / SL</th>
+                                    <th class="py-2 px-3">Trạng Thái</th>
+                                    <th class="py-2 px-3">Thao Tác</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-bookings-table" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Đăng bài viết mới vào Timeline -->
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+                    <h2 class="text-lg font-bold text-slate-800 mb-4">2. Thêm Bài Báo & Dữ Liệu Timeline</h2>
+                    <form onsubmit="adminAddArticle(event)" class="space-y-3 text-sm">
+                        <input type="text" id="adm-title" placeholder="Tiêu đề bài báo *" required class="w-full px-3 py-2 border rounded-lg">
+                        <div class="grid grid-cols-2 gap-2">
+                            <input type="text" id="adm-source" placeholder="Nguồn (VD: VnExpress)" required class="px-3 py-2 border rounded-lg">
+                            <input type="url" id="adm-link" placeholder="Link bài gốc (https://...)" class="px-3 py-2 border rounded-lg">
+                        </div>
+                        <div class="grid grid-cols-3 gap-2">
+                            <select id="adm-diadiem" class="px-2 py-2 border rounded-lg"></select>
+                            <select id="adm-nam" class="px-2 py-2 border rounded-lg">
+                                <option value="2026">Năm 2026</option>
+                                <option value="2025">Năm 2025</option>
+                                <option value="2024">Năm 2024</option>
+                                <option value="2023">Năm 2023</option>
+                                <option value="2022">Năm 2022</option>
+                                <option value="2021">Năm 2021</option>
+                            </select>
+                            <select id="adm-chude" class="px-2 py-2 border rounded-lg">
+                                <option value="Ẩm thực">Ẩm thực</option>
+                                <option value="Lễ hội">Lễ hội</option>
+                                <option value="Lịch sử / Văn hóa">Lịch sử / Văn hóa</option>
+                                <option value="Hình ảnh thực tế">Hình ảnh thực tế</option>
+                            </select>
+                        </div>
+                        <textarea id="adm-ai" rows="2" placeholder="Nội dung AI tóm tắt ngắn gọn *" required class="w-full px-3 py-2 border rounded-lg bg-amber-50"></textarea>
+                        <textarea id="adm-content" rows="3" placeholder="Nội dung chi tiết bài viết *" required class="w-full px-3 py-2 border rounded-lg"></textarea>
+                        <button type="submit" class="w-full bg-emerald-600 text-white font-bold py-2.5 rounded-lg">Đăng Bài & Cập Nhật Timeline</button>
+                    </form>
+                </div>
+
+                <!-- Quản lý tài khoản khách hàng -->
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+                    <h2 class="text-lg font-bold text-slate-800 mb-3">3. Quản Lý Tài Khoản Khách Hàng</h2>
+                    <div id="admin-users-list" class="space-y-2 text-sm"></div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- CHÂN TRANG -->
+    <footer class="bg-white border-t border-slate-200 py-6 mt-12 text-center text-slate-500 text-sm">
+        <p class="font-semibold text-slate-700">VietJourney - Hệ Thống Thông Tin Du Lịch Trực Tuyến (Nhóm 1 - Khu Tự Trị)</p>
+        <p>Khoa Công nghệ Thông tin - Trường Đại học Quy Nhơn | GVHD: Phan Đình Sinh</p>
+    </footer>
+
+    <!-- ========================================================= -->
+    <!-- LỚP THỰC THỂ & ĐIỀU KHIỂN (JAVASCRIPT LOCALSTORAGE)       -->
+    <!-- ========================================================= -->
+    <script>
+        const defaultData = {
+            tinhs: [
+                { id: 1, ten: 'Gia Lai' }, { id: 2, ten: 'TP. Đà Nẵng' }, { id: 3, ten: 'Lâm Đồng' },
+                { id: 4, ten: 'TP. Hà Nội' }, { id: 5, ten: 'Quảng Ninh' }, { id: 6, ten: 'Ninh Bình' },
+                { id: 7, ten: 'TP. Huế' }, { id: 8, ten: 'Bắc Ninh' }, { id: 9, ten: 'Khánh Hòa' },
+                { id: 10, ten: 'TP. Hồ Chí Minh' }, { id: 11, ten: 'An Giang' }, { id: 12, ten: 'Lào Cai' },
+                { id: 13, ten: 'Quảng Trị' }, { id: 14, ten: 'Cao Bằng' }, { id: 15, ten: 'Tuyên Quang' },
+                { id: 16, ten: 'TP. Hải Phòng' }, { id: 17, ten: 'Thanh Hóa' }, { id: 18, ten: 'Nghệ An' },
+                { id: 19, ten: 'Thái Nguyên' }, { id: 20, ten: 'Phú Thọ' }, { id: 21, ten: 'Hưng Yên' },
+                { id: 22, ten: 'Đắk Lắk' }, { id: 23, ten: 'TP. Cần Thơ' }, { id: 24, ten: 'Vĩnh Long' },
+                { id: 25, ten: 'Cà Mau' }, { id: 26, ten: 'Đồng Tháp' }, { id: 27, ten: 'Đồng Nai' },
+                { id: 28, ten: 'Tây Ninh' }, { id: 29, ten: 'Quảng Ngãi' }, { id: 30, ten: 'Điện Biên' },
+                { id: 31, ten: 'Hà Tĩnh' }, { id: 32, ten: 'Lai Châu' }, { id: 33, ten: 'Lạng Sơn' },
+                { id: 34, ten: 'Sơn La' }
+            ],
+            diadiems: [
+                { id: 1, tinhId: 1, ten: 'Eo Gió - Kỳ Co', loai: 'Biển đảo & Sinh thái', anh: 'https://images.unsplash.com/photo-1688122473317-07a90a20886d?auto=format&fit=crop&w=1200&q=85', moTa: 'Tuyệt tác thiên nhiên với eo biển xanh ngọc bích và những dãy núi đá uốn lượn hùng vĩ.' },
+                { id: 2, tinhId: 1, ten: 'Biển Hồ (T’Nưng)', loai: 'Danh lam thắng cảnh', anh: 'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1200&q=85', moTa: 'Đôi mắt Pleiku với mặt nước trong xanh quanh năm giữa đại ngàn Tây Nguyên.' },
+                { id: 3, tinhId: 2, ten: 'Bà Nà Hills', loai: 'Khu du lịch nghỉ dưỡng', anh: 'https://images.unsplash.com/photo-1738627760098-51b0df6f2ac9?auto=format&fit=crop&w=1200&q=85', moTa: 'Khu du lịch trên núi nổi bật với Cầu Vàng, kiến trúc làng Pháp và khí hậu mát mẻ.' },
+                { id: 4, tinhId: 4, ten: 'Hồ Hoàn Kiếm', loai: 'Danh lam thắng cảnh', anh: 'https://images.unsplash.com/photo-1702118937156-d8f4d86076ac?auto=format&fit=crop&w=1200&q=85', moTa: 'Không gian văn hóa giữa trung tâm Hà Nội, gắn với Tháp Rùa, đền Ngọc Sơn và phố đi bộ.' },
+                { id: 5, tinhId: 4, ten: 'Văn Miếu - Quốc Tử Giám', loai: 'Di tích lịch sử', anh: 'https://images.unsplash.com/photo-1759430752835-5cfd9e31ac77?auto=format&fit=crop&w=1200&q=85', moTa: 'Quần thể di tích tiêu biểu của Thăng Long, gắn với truyền thống hiếu học và lịch sử giáo dục Việt Nam.' },
+                { id: 6, tinhId: 5, ten: 'Vịnh Hạ Long', loai: 'Di sản thiên nhiên', anh: 'https://images.unsplash.com/photo-1748102289186-f27325fbdc7b?auto=format&fit=crop&w=1200&q=85', moTa: 'Vùng vịnh nổi tiếng với hàng nghìn đảo đá vôi, hang động và cảnh quan biển đặc sắc.' },
+                { id: 7, tinhId: 6, ten: 'Quần thể danh thắng Tràng An', loai: 'Di sản thiên nhiên & văn hóa', anh: 'https://images.unsplash.com/photo-1768245075094-86ac5e6ebcca?auto=format&fit=crop&w=1200&q=85', moTa: 'Cảnh quan núi đá vôi, sông nước và hang xuyên thủy tạo nên hành trình tham quan bằng thuyền.' },
+                { id: 8, tinhId: 7, ten: 'Đại Nội Huế', loai: 'Di tích lịch sử', anh: 'https://images.unsplash.com/photo-1732682953527-b137648a0220?auto=format&fit=crop&w=1200&q=85', moTa: 'Trung tâm của Kinh thành Huế, lưu giữ dấu ấn kiến trúc và lịch sử triều Nguyễn.' },
+                { id: 9, tinhId: 2, ten: 'Phố cổ Hội An', loai: 'Di sản văn hóa', anh: 'https://images.unsplash.com/photo-1777891873941-ea5d0ee868af?auto=format&fit=crop&w=1200&q=85', moTa: 'Đô thị cổ bên sông Hoài với nhà cổ, hội quán, đèn lồng và những giá trị giao lưu văn hóa.' },
+                { id: 10, tinhId: 9, ten: 'Vịnh Nha Trang', loai: 'Biển đảo', anh: 'https://images.unsplash.com/photo-1689326232193-d55f0b7965eb?auto=format&fit=crop&w=1200&q=85', moTa: 'Vùng biển nổi bật với bãi cát, đảo ven bờ và các hoạt động tham quan, nghỉ dưỡng.' },
+                { id: 11, tinhId: 10, ten: 'Dinh Độc Lập', loai: 'Di tích lịch sử', anh: 'https://images.unsplash.com/photo-1780934592685-37b074556fc1?auto=format&fit=crop&w=1200&q=85', moTa: 'Công trình kiến trúc gắn với nhiều dấu mốc quan trọng trong lịch sử Việt Nam hiện đại.' },
+                { id: 12, tinhId: 11, ten: 'Đảo Phú Quốc', loai: 'Biển đảo & nghỉ dưỡng', anh: 'https://images.unsplash.com/photo-1709820331958-7e9367c2e799?auto=format&fit=crop&w=1200&q=85', moTa: 'Điểm đến biển đảo với bãi biển, làng chài, rừng tự nhiên và trải nghiệm ẩm thực địa phương.' },
+                { id: 13, tinhId: 12, ten: 'Sa Pa - Fansipan', loai: 'Núi & trải nghiệm văn hóa', anh: 'https://images.unsplash.com/photo-1788950873794-09b56c95d4c9?auto=format&fit=crop&w=1200&q=85', moTa: 'Vùng núi cao có ruộng bậc thang, bản làng dân tộc và hành trình chinh phục Fansipan.' },
+                { id: 14, tinhId: 13, ten: 'Phong Nha - Kẻ Bàng', loai: 'Di sản thiên nhiên', anh: 'https://images.unsplash.com/photo-1698658989153-a60a73549b4a?auto=format&fit=crop&w=1200&q=85', moTa: 'Vườn quốc gia nổi tiếng với hệ thống hang động, núi đá vôi và hệ sinh thái đa dạng.' },
+                { id: 15, tinhId: 3, ten: 'Hồ Xuân Hương', loai: 'Cảnh quan đô thị', anh: 'https://images.unsplash.com/photo-1470770841072-f978cf4d019e?w=800', moTa: 'Hồ nước nằm giữa trung tâm Đà Lạt, phù hợp dạo bộ và khám phá không gian thành phố.' },
+                { id: 16, tinhId: 1, ten: 'Tháp Đôi Quy Nhơn', loai: 'Di tích kiến trúc Chăm', anh: 'https://images.unsplash.com/photo-1599708153386-62bf9f4f4c6b?w=800', moTa: 'Cụm tháp Chăm cổ với kiến trúc gạch đặc trưng, là điểm tìm hiểu văn hóa Champa tại Bình Định.' },
+                { id: 17, tinhId: 1, ten: 'Ghềnh Ráng - Tiên Sa', loai: 'Danh thắng ven biển', anh: 'https://images.unsplash.com/photo-1688122473317-07a90a20886d?auto=format&fit=crop&w=1200&q=85', moTa: 'Danh thắng ven biển Quy Nhơn với bãi đá trứng, bãi tắm Hoàng Hậu và không gian gắn với thi sĩ Hàn Mặc Tử.' }
+            ],
+            baiviets: [
+                { id: 1, diaDiemId: 1, nam: '2026', chuDe: 'Ẩm thực', tieuDe: 'Khám phá ẩm thực hải sản tươi sống tại Eo Gió - Kỳ Co', nguon: 'Báo Du Lịch Việt Nam', link: 'https://bvhttdl.gov.vn', ngay: '2026-05-12', ai: 'AI Tóm tắt: Giới thiệu 5 món hải sản đặc trưng tại Nhơn Lý (bào ngư, nhum biển, cá tà ma) giá từ 150.000đ, gợi ý thưởng thức vào buổi trưa sau khi lặn ngắm san hô.', noiDung: 'Kỳ Co - Eo Gió không chỉ nổi tiếng bởi làn nước trong vắt mà còn níu chân du khách bởi nền ẩm thực địa phương đậm đà hương vị biển cả...' },
+                { id: 2, diaDiemId: 2, nam: '2025', chuDe: 'Lễ hội', tieuDe: 'Lễ hội Cồng Chiêng Tây Nguyên thu hút hàng vạn du khách', nguon: 'VnExpress Du Lịch', link: 'https://vnexpress.net', ngay: '2025-11-20', ai: 'AI Tóm tắt: Sự kiện diễn ra tại Quảng trường Đại Đoàn Kết quy tụ hơn 1.000 nghệ nhân, tái hiện không gian văn hóa di sản phi vật thể nhân loại.', noiDung: 'Tiếng cồng chiêng vang vọng giữa núi rừng đại ngàn đã tạo nên một mùa lễ hội rực rỡ sắc màu văn hóa...' },
+                { id: 3, diaDiemId: 3, nam: '2024', chuDe: 'Hình ảnh thực tế', tieuDe: 'Cầu Vàng Đà Nẵng lọt top điểm đến biểu tượng thế giới', nguon: 'Tuổi Trẻ Online', link: 'https://tuoitre.vn', ngay: '2024-08-15', ai: 'Tóm tắt giới thiệu: Công trình kiến trúc bàn tay khổng lồ nâng đỡ dải lụa vàng trên đỉnh Bà Nà là điểm check-in nổi bật của Đà Nẵng.', noiDung: 'Nằm ở độ cao hơn 1.400m so với mực nước biển, Cầu Vàng mang lại trải nghiệm dạo bước giữa tầng mây.' },
+                { id: 4, diaDiemId: 4, nam: '2025', chuDe: 'Lịch sử / Văn hóa', tieuDe: 'Hồ Hoàn Kiếm - không gian văn hóa giữa lòng Thủ đô', nguon: 'VietJourney - dữ liệu giới thiệu', link: '', ngay: '2025-03-10', ai: 'Giới thiệu: Hồ Hoàn Kiếm là điểm tham quan trung tâm, kết nối cảnh quan hồ, đền Ngọc Sơn, Tháp Rùa và phố cổ Hà Nội.', noiDung: 'Du khách có thể đi bộ quanh hồ, tham quan đền Ngọc Sơn và tìm hiểu những câu chuyện lịch sử gắn với hồ Gươm.' },
+                { id: 5, diaDiemId: 5, nam: '2024', chuDe: 'Lịch sử / Văn hóa', tieuDe: 'Văn Miếu - Quốc Tử Giám và truyền thống hiếu học', nguon: 'VietJourney - dữ liệu giới thiệu', link: '', ngay: '2024-09-05', ai: 'Giới thiệu: Văn Miếu - Quốc Tử Giám là di tích tiêu biểu về lịch sử giáo dục và truyền thống tôn sư trọng đạo.', noiDung: 'Tham quan khu di tích giúp tìm hiểu kiến trúc truyền thống, bia tiến sĩ và vai trò của giáo dục trong lịch sử Việt Nam.' },
+                { id: 6, diaDiemId: 6, nam: '2026', chuDe: 'Hình ảnh thực tế', tieuDe: 'Vịnh Hạ Long - hành trình khám phá di sản thiên nhiên', nguon: 'VietJourney - dữ liệu giới thiệu', link: '', ngay: '2026-01-15', ai: 'Giới thiệu: Vịnh Hạ Long hấp dẫn bởi cảnh quan đảo đá vôi, hang động và các tuyến tham quan trên vịnh.', noiDung: 'Du khách thường lựa chọn du thuyền, tham quan hang động và ngắm cảnh các đảo đá. Nên tìm hiểu lịch hoạt động và thời tiết trước chuyến đi.' },
+                { id: 7, diaDiemId: 7, nam: '2025', chuDe: 'Hình ảnh thực tế', tieuDe: 'Tràng An - vẻ đẹp non nước Ninh Bình', nguon: 'VietJourney - dữ liệu giới thiệu', link: '', ngay: '2025-04-18', ai: 'Giới thiệu: Tràng An kết hợp cảnh quan núi đá vôi, sông nước và hệ thống hang động trong các tuyến thuyền tham quan.', noiDung: 'Hành trình tham quan bằng thuyền đưa du khách qua những dãy núi đá vôi, thung nước và hang xuyên thủy.' },
+                { id: 8, diaDiemId: 8, nam: '2024', chuDe: 'Lịch sử / Văn hóa', tieuDe: 'Đại Nội Huế - dấu ấn kiến trúc triều Nguyễn', nguon: 'VietJourney - dữ liệu giới thiệu', link: '', ngay: '2024-06-12', ai: 'Giới thiệu: Đại Nội là khu vực quan trọng của Quần thể di tích Cố đô Huế, nổi bật với cung điện, cổng thành và kiến trúc cung đình.', noiDung: 'Du khách có thể tìm hiểu lịch sử triều Nguyễn qua các công trình, không gian nghi lễ và hiện vật được trưng bày.' },
+                { id: 9, diaDiemId: 9, nam: '2026', chuDe: 'Ẩm thực', tieuDe: 'Phố cổ Hội An: kiến trúc, đèn lồng và ẩm thực địa phương', nguon: 'VietJourney - dữ liệu giới thiệu', link: '', ngay: '2026-02-20', ai: 'Giới thiệu: Hội An thu hút du khách bởi không gian phố cổ, nghề thủ công và các món ăn đặc trưng như cao lầu, mì Quảng.', noiDung: 'Có thể kết hợp tham quan nhà cổ, hội quán, chợ địa phương và thưởng thức ẩm thực. Du khách nên tuân thủ quy định bảo tồn di sản.' },
+                { id: 10, diaDiemId: 10, nam: '2025', chuDe: 'Ẩm thực', tieuDe: 'Nha Trang - trải nghiệm biển đảo và ẩm thực miền biển', nguon: 'VietJourney - dữ liệu giới thiệu', link: '', ngay: '2025-07-08', ai: 'Giới thiệu: Nha Trang có lợi thế du lịch biển, đảo và nguồn hải sản phong phú.', noiDung: 'Các hoạt động phổ biến gồm tắm biển tại khu vực được phép, tham quan đảo theo tour và thưởng thức các món hải sản địa phương.' },
+                { id: 11, diaDiemId: 11, nam: '2024', chuDe: 'Lịch sử / Văn hóa', tieuDe: 'Dinh Độc Lập - điểm đến tìm hiểu lịch sử TP. Hồ Chí Minh', nguon: 'VietJourney - dữ liệu giới thiệu', link: '', ngay: '2024-04-30', ai: 'Giới thiệu: Dinh Độc Lập là di tích lịch sử gắn với những sự kiện quan trọng của Việt Nam trong thế kỷ XX.', noiDung: 'Khu di tích lưu giữ không gian kiến trúc, phòng chức năng và tư liệu giúp khách tham quan tìm hiểu lịch sử hiện đại.' },
+                { id: 12, diaDiemId: 12, nam: '2026', chuDe: 'Hình ảnh thực tế', tieuDe: 'Phú Quốc - khám phá biển đảo và làng chài', nguon: 'VietJourney - dữ liệu giới thiệu', link: '', ngay: '2026-03-05', ai: 'Giới thiệu: Phú Quốc có nhiều bãi biển, làng chài và điểm trải nghiệm thiên nhiên, phù hợp với du lịch nghỉ dưỡng.', noiDung: 'Du khách có thể tìm hiểu các bãi biển, chợ địa phương, làng nghề nước mắm và những quy định bảo vệ môi trường biển.' },
+                { id: 13, diaDiemId: 13, nam: '2025', chuDe: 'Lễ hội', tieuDe: 'Sa Pa - khám phá cảnh quan núi và văn hóa bản địa', nguon: 'VietJourney - dữ liệu giới thiệu', link: '', ngay: '2025-10-02', ai: 'Giới thiệu: Sa Pa nổi bật với ruộng bậc thang, khí hậu vùng cao và bản sắc văn hóa của các cộng đồng dân tộc.', noiDung: 'Các trải nghiệm thường gồm tham quan bản làng, tìm hiểu nghề thủ công và ngắm cảnh ruộng bậc thang theo mùa.' },
+                { id: 14, diaDiemId: 14, nam: '2024', chuDe: 'Hình ảnh thực tế', tieuDe: 'Phong Nha - Kẻ Bàng và hệ thống hang động kỳ thú', nguon: 'VietJourney - dữ liệu giới thiệu', link: '', ngay: '2024-08-22', ai: 'Giới thiệu: Phong Nha - Kẻ Bàng là điểm đến nổi bật với địa hình karst, hang động và hệ sinh thái rừng.', noiDung: 'Việc tham quan cần lựa chọn tuyến được cấp phép, tuân thủ hướng dẫn và giữ gìn môi trường tự nhiên.' },
+                { id: 15, diaDiemId: 15, nam: '2025', chuDe: 'Hình ảnh thực tế', tieuDe: 'Hồ Xuân Hương - điểm dạo bộ quen thuộc ở Đà Lạt', nguon: 'VietJourney - dữ liệu giới thiệu', link: '', ngay: '2025-12-12', ai: 'Giới thiệu: Hồ Xuân Hương nằm ở trung tâm Đà Lạt, gắn với cảnh quan đô thị và các hoạt động dạo bộ, ngắm cảnh.', noiDung: 'Khu vực quanh hồ có nhiều điểm dừng chân, vườn hoa và công trình công cộng thuận tiện để kết hợp tham quan thành phố.' },
+                { id: 16, diaDiemId: 16, nam: '2026', chuDe: 'Lịch sử / Văn hóa', tieuDe: 'Tháp Đôi Quy Nhơn - dấu ấn kiến trúc Champa', nguon: 'VietJourney - dữ liệu giới thiệu', link: '', ngay: '2026-04-10', ai: 'Giới thiệu: Tháp Đôi là cụm tháp Chăm có giá trị kiến trúc, lịch sử và văn hóa tại Quy Nhơn.', noiDung: 'Đây là điểm tham quan phù hợp để tìm hiểu nghệ thuật kiến trúc Champa và di sản văn hóa của vùng đất Bình Định.' },
+                { id: 17, diaDiemId: 17, nam: '2025', chuDe: 'Ẩm thực', tieuDe: 'Quy Nhơn - trải nghiệm cảnh quan biển và đặc sản xứ Nẫu', nguon: 'VietJourney - dữ liệu giới thiệu', link: '', ngay: '2025-05-16', ai: 'Giới thiệu: Quy Nhơn kết hợp cảnh quan biển, di tích văn hóa và ẩm thực địa phương như bánh xèo tôm nhảy, bánh ít lá gai.', noiDung: 'Du khách có thể kết hợp tham quan các điểm ven biển, tìm hiểu di tích và thưởng thức đặc sản tại các cơ sở địa phương.' }
+            ],
+            tours: [
+                { id: 1, ten: 'Tour Khám Phá Kỳ Co - Eo Gió - Tịnh Xá Ngọc Hòa', thoiGian: '1 Ngày', gia: 750000, cho: 20, lichTrinh: '07:30 Đón khách -> 08:30 Cano ra Kỳ Co -> 11:30 Ăn trưa hải sản -> 14:00 Check-in Eo Gió -> 16:30 Trả khách.' },
+                { id: 2, ten: 'Hành Trình Đại Ngàn Pleiku - Măng Đen', thoiGian: '3 Ngày 2 Đêm', gia: 2890000, cho: 15, lichTrinh: 'Ngày 1: Biển Hồ - Chùa Minh Thành. Ngày 2: Rừng thông Măng Đen - Thác Pa Sỹ. Ngày 3: Mua sắm đặc sản.' }
+            ],
+            hotels: [
+                { ten: 'FLC Luxury Hotel Quy Nhon', diaChi: 'Khu 4, Nhơn Lý, Quy Nhơn', anh: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800', web: 'https://flchotelsresorts.com', moTa: 'Khu nghỉ dưỡng 5 sao tiêu chuẩn quốc tế ôm trọn bờ biển Nhơn Lý tuyệt đẹp.' },
+                { ten: 'Khách sạn Mường Thanh Grand Gia Lai', diaChi: '537 Hùng Vương, Pleiku', anh: 'https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=800', web: 'https://muongthanh.com', moTa: 'Khách sạn sang trọng ngay trung tâm phố núi, thuận tiện di chuyển đến Biển Hồ.' }
+            ],
+            vouchers: [
+                { hang: 'Đồng', giam: 10, ks: 'FLC Luxury Hotel Quy Nhon', code: 'WELCOME10', dk: 'Áp dụng cho thành viên từ hạng Đồng trở lên' },
+                { hang: 'Vàng', giam: 25, ks: 'FLC Luxury Hotel Quy Nhon', code: 'GOLDVIP25', dk: 'Dành riêng cho thành viên hạng Vàng, Bạch kim, Kim cương' },
+                { hang: 'Bạc', giam: 15, ks: 'Khách sạn Mường Thanh Grand Gia Lai', code: 'SILVER15', dk: 'Áp dụng từ hạng Bạc trở lên khi đặt từ 2 đêm' }
+            ],
+            hangs: [
+                { ten: 'Đồng', dk: '0 điểm (Mặc định)', ql: 'Tích điểm 1% khi đặt tour, nhận bản tin du lịch.' },
+                { ten: 'Bạc', dk: 'Đặt từ 2 tour trở lên', ql: 'Giảm 5% đặt tour, ưu tiên hỗ trợ 24/7.' },
+                { ten: 'Vàng', dk: 'Đặt từ 5 tour trở lên', ql: 'Giảm 10% đặt tour, tặng voucher khách sạn đối tác.' },
+                { ten: 'Bạch kim', dk: 'Đặt từ 10 tour trở lên', ql: 'Giảm 15% toàn bộ dịch vụ, miễn phí đưa đón sân bay.' },
+                { ten: 'Kim cương', dk: 'Đặt từ 20 tour trở lên', ql: 'Giảm 20% trọn đời, đặc quyền phòng chờ hạng sang.' }
+            ],
+            users: [
+                { user: 'admin', pass: '123456', role: 'ADMIN', name: 'Quản Trị Viên', email: 'admin@qnu.edu.vn', phone: '0900000000', hang: 'Kim cương', status: 'Hoạt động' },
+                { user: 'khachhang', pass: '123456', role: 'USER', name: 'Tăng Ngọc Hải', email: 'hai@qnu.edu.vn', phone: '0901234567', hang: 'Vàng', status: 'Hoạt động' }
+            ],
+            bookings: [
+                { id: 101, user: 'khachhang', userName: 'Tăng Ngọc Hải', tourTen: 'Tour Khám Phá Kỳ Co - Eo Gió', ngayDi: '2026-12-20', soNguoi: 2, trangThai: 'Chờ xác nhận', lyDo: '' }
+            ]
+        };
+
+        // MỞ RỘNG DỮ LIỆU: thêm tỉnh/thành, nhiều điểm đến và liên kết tra cứu báo chí theo từng năm.
+        // Các liên kết Google Tin tức được lọc theo tên địa điểm và năm; người dùng mở ra để đọc bài báo thực tế.
+        const extraProvinces = [];
+        const extraDestinations = [
+            // Bổ sung thêm điểm đến cho các tỉnh/thành đã có trong dữ liệu
+            [1, 'Chùa Minh Thành', 'Di tích kiến trúc & tâm linh', 'Ngôi chùa nổi bật tại Pleiku với kiến trúc Á Đông và không gian thanh tịnh.'],
+            [1, 'Thác Phú Cường', 'Sinh thái & thác nước', 'Thác nước giữa cảnh quan xanh của vùng đất Chư Sê, thích hợp khám phá thiên nhiên.'],
+            [2, 'Ngũ Hành Sơn', 'Danh thắng & tâm linh', 'Quần thể núi đá vôi, hang động và chùa chiền nằm gần bờ biển Đà Nẵng.'],
+            [2, 'Bán đảo Sơn Trà', 'Sinh thái & biển', 'Khu vực có rừng tự nhiên, cảnh quan biển và các điểm ngắm toàn cảnh thành phố.'],
+            [3, 'Thung lũng Tình Yêu', 'Cảnh quan & nghỉ dưỡng', 'Điểm tham quan nổi tiếng với hồ nước, đồi thông và không gian hoa tại Đà Lạt.'],
+            [3, 'Đồi chè Cầu Đất', 'Nông nghiệp & sinh thái', 'Những đồi chè xanh trải dài, thường được lựa chọn để ngắm cảnh và tìm hiểu nông nghiệp.'],
+            [4, 'Hoàng thành Thăng Long', 'Di sản văn hóa', 'Di tích trung tâm quyền lực qua nhiều triều đại, lưu giữ dấu tích lịch sử Thăng Long.'],
+            [4, 'Chùa Một Cột', 'Di tích kiến trúc & tâm linh', 'Công trình kiến trúc độc đáo gắn với lịch sử và văn hóa Thủ đô.'],
+            [5, 'Đảo Tuần Châu', 'Biển đảo & nghỉ dưỡng', 'Khu du lịch ven vịnh với bãi biển, bến tàu và các hoạt động nghỉ dưỡng.'],
+            [5, 'Hang Sửng Sốt', 'Hang động & di sản', 'Một trong những hang động nổi tiếng trên tuyến tham quan Vịnh Hạ Long.'],
+            [6, 'Tam Cốc - Bích Động', 'Danh thắng thiên nhiên', 'Cảnh quan sông Ngô Đồng len giữa cánh đồng và núi đá vôi đặc trưng Ninh Bình.'],
+            [6, 'Cố đô Hoa Lư', 'Di tích lịch sử', 'Kinh đô của nhà Đinh và Tiền Lê, gắn với giai đoạn đầu nhà nước phong kiến độc lập.'],
+            [7, 'Chùa Thiên Mụ', 'Di tích lịch sử & tâm linh', 'Ngôi chùa cổ bên sông Hương, là biểu tượng văn hóa và cảnh quan của Huế.'],
+            [7, 'Lăng Khải Định', 'Di sản kiến trúc', 'Lăng tẩm triều Nguyễn kết hợp kiến trúc Á Đông và ảnh hưởng nghệ thuật phương Tây.'],
+            [2, 'Rừng dừa Bảy Mẫu', 'Sinh thái & trải nghiệm', 'Không gian sông nước với rừng dừa nước và trải nghiệm thuyền thúng tại Cẩm Thanh, Đà Nẵng.'],
+            [2, 'Thánh địa Mỹ Sơn', 'Di sản văn hóa', 'Quần thể đền tháp Champa cổ tại khu vực Duy Xuyên, thành phố Đà Nẵng.'],
+            [9, 'Tháp Bà Ponagar', 'Di tích kiến trúc Chăm', 'Quần thể tháp Chăm cổ nằm trên đồi nhỏ nhìn ra cửa sông Cái Nha Trang.'],
+            [9, 'Đảo Bình Ba', 'Biển đảo', 'Đảo ven bờ nổi bật với cảnh quan biển và đời sống làng chài.'],
+            [10, 'Địa đạo Củ Chi', 'Di tích lịch sử', 'Hệ thống di tích lịch sử dưới lòng đất, giới thiệu một giai đoạn của lịch sử kháng chiến.'],
+            [10, 'Bưu điện Trung tâm Sài Gòn', 'Di sản kiến trúc đô thị', 'Công trình kiến trúc tiêu biểu tại trung tâm Thành phố Hồ Chí Minh.'],
+            [11, 'Quần đảo Nam Du', 'Biển đảo', 'Cụm đảo có cảnh quan biển, bãi cát và hoạt động trải nghiệm đời sống ngư dân.'],
+            [11, 'Hà Tiên', 'Văn hóa & cảnh quan', 'Vùng đất ven biển có núi, hang động, di tích và nhiều dấu ấn văn hóa địa phương.'],
+            [12, 'Bản Cát Cát', 'Bản làng & văn hóa', 'Bản làng người H’Mông với kiến trúc truyền thống và nghề thủ công địa phương.'],
+            [12, 'Thung lũng Mường Hoa', 'Cảnh quan & ruộng bậc thang', 'Thung lũng nổi tiếng với ruộng bậc thang, bản làng và cảnh quan núi cao.'],
+            [13, 'Động Thiên Đường', 'Hang động & di sản', 'Hang động có hệ thống thạch nhũ phong phú trong khu vực Phong Nha - Kẻ Bàng.'],
+            [13, 'Suối nước Moọc', 'Sinh thái & trải nghiệm', 'Điểm tham quan sinh thái với dòng suối xanh và cảnh quan rừng núi.'],
+            // Các tỉnh/thành bổ sung
+            [14, 'Thác Bản Giốc', 'Thác nước & danh thắng', 'Thác nước nổi tiếng nằm trên dòng Quây Sơn, giữa khung cảnh núi non biên giới.'],
+            [14, 'Động Ngườm Ngao', 'Hang động', 'Hang động đá vôi có nhiều nhũ đá và măng đá với hình thù đa dạng.'],
+            [14, 'Hồ Thang Hen', 'Hồ & sinh thái', 'Cụm hồ nước ngọt giữa núi đá, nổi bật với mặt nước xanh và cảnh quan yên bình.'],
+            [15, 'Cột cờ Lũng Cú', 'Di tích & cảnh quan', 'Công trình biểu tượng trên điểm cực Bắc, có tầm nhìn rộng ra cao nguyên đá.'],
+            [15, 'Đèo Mã Pí Lèng', 'Cung đường & danh thắng', 'Cung đèo nổi tiếng nhìn xuống hẻm vực sông Nho Quế và cao nguyên đá Đồng Văn.'],
+            [15, 'Sông Nho Quế', 'Sông & trải nghiệm', 'Dòng sông xanh uốn lượn qua hẻm vực Tu Sản, tạo nên cảnh quan đặc sắc.'],
+            [16, 'Quần đảo Cát Bà', 'Biển đảo & sinh thái', 'Quần đảo có vịnh, bãi biển và hệ sinh thái rừng - biển đa dạng.'],
+            [16, 'Vịnh Lan Hạ', 'Vịnh & du lịch biển', 'Vùng vịnh với nhiều đảo đá, bãi cát nhỏ và hoạt động tham quan bằng tàu.'],
+            [16, 'Đồ Sơn', 'Biển & nghỉ dưỡng', 'Khu du lịch biển lâu đời với bãi tắm và các công trình mang dấu ấn lịch sử.'],
+            [17, 'Thành Nhà Hồ', 'Di sản văn hóa', 'Thành đá có giá trị kiến trúc và lịch sử, được UNESCO ghi danh là Di sản văn hóa thế giới.'],
+            [17, 'Biển Sầm Sơn', 'Biển & nghỉ dưỡng', 'Bãi biển nổi tiếng với hoạt động nghỉ dưỡng, vui chơi và ẩm thực địa phương.'],
+            [17, 'Suối cá Cẩm Lương', 'Sinh thái & văn hóa', 'Điểm tham quan gắn với cảnh quan suối tự nhiên và tín ngưỡng dân gian địa phương.'],
+            [18, 'Quê Bác - Kim Liên', 'Di tích lịch sử', 'Cụm di tích gắn với quê hương và tuổi thơ của Chủ tịch Hồ Chí Minh.'],
+            [18, 'Biển Cửa Lò', 'Biển & nghỉ dưỡng', 'Bãi biển có bờ cát dài, dịch vụ du lịch và hải sản đặc trưng xứ Nghệ.'],
+            [18, 'Vườn quốc gia Pù Mát', 'Sinh thái & khám phá', 'Khu bảo tồn thiên nhiên có rừng nguyên sinh, sông suối và đa dạng sinh học.'],
+            [13, 'Hang Sơn Đoòng', 'Hang động & khám phá', 'Hang động quy mô lớn nổi tiếng thế giới, nằm trong vùng lõi Phong Nha - Kẻ Bàng, tỉnh Quảng Trị.'],
+            [13, 'Biển Nhật Lệ', 'Biển & nghỉ dưỡng', 'Bãi biển gần Đồng Hới, tỉnh Quảng Trị, với cửa sông và bờ cát thoáng rộng.'],
+            [13, 'Suối nước nóng Bang', 'Suối khoáng & nghỉ dưỡng', 'Điểm đến suối khoáng nóng tự nhiên tại Lệ Thủy, tỉnh Quảng Trị.'],
+            [2, 'Cù Lao Chàm', 'Biển đảo & sinh thái', 'Cụm đảo thuộc thành phố Đà Nẵng, có hệ sinh thái biển, làng chài và hoạt động tham quan cộng đồng.'],
+            [2, 'Làng gốm Thanh Hà', 'Làng nghề & văn hóa', 'Làng nghề gốm truyền thống ở Hội An, thành phố Đà Nẵng.'],
+            [2, 'Rừng dừa Cẩm Thanh', 'Sinh thái & trải nghiệm', 'Khu rừng dừa nước ở Cẩm Thanh, Hội An, thành phố Đà Nẵng.'],
+            [22, 'Gành Đá Đĩa', 'Danh thắng địa chất', 'Ghềnh đá bazan có cấu trúc cột đá xếp lớp độc đáo tại khu vực Phú Yên cũ, tỉnh Đắk Lắk.'],
+            [22, 'Vịnh Vũng Rô', 'Vịnh biển & lịch sử', 'Vịnh biển ở khu vực Phú Yên cũ, tỉnh Đắk Lắk, gắn với cảnh quan ven bờ và lịch sử đường Hồ Chí Minh trên biển.'],
+            [22, 'Tháp Nghinh Phong', 'Kiến trúc & biểu tượng đô thị', 'Công trình ven biển tại Tuy Hòa, tỉnh Đắk Lắk, lấy cảm hứng từ truyền thuyết và văn hóa địa phương.'],
+            [22, 'Hồ Lắk', 'Hồ & văn hóa', 'Hồ nước ngọt lớn giữa cảnh quan Tây Nguyên, gắn với buôn làng và văn hóa địa phương.'],
+            [22, 'Thác Dray Nur', 'Thác nước & sinh thái', 'Thác nước lớn trên sông Sêrêpốk với cảnh quan rừng và dòng chảy hùng vĩ.'],
+            [22, 'Buôn Đôn', 'Văn hóa & trải nghiệm', 'Địa danh gắn với văn hóa nhà dài, nhà sàn và đời sống cộng đồng Tây Nguyên.'],
+            [23, 'Bến Ninh Kiều', 'Cảnh quan đô thị & sông nước', 'Không gian ven sông Hậu nổi tiếng, gắn với hoạt động dạo bộ và du thuyền.'],
+            [23, 'Chợ nổi Cái Răng', 'Văn hóa sông nước', 'Chợ nổi đặc trưng miền Tây với hoạt động mua bán trên sông vào buổi sáng.'],
+            [23, 'Nhà cổ Bình Thủy', 'Di sản kiến trúc', 'Ngôi nhà cổ có giá trị kiến trúc, phản ánh giao thoa văn hóa tại Nam Bộ.'],
+            [24, 'Cồn Phụng', 'Du lịch sinh thái & sông nước', 'Điểm tham quan trên sông Tiền thuộc tỉnh Vĩnh Long, với vườn cây, làng nghề và trải nghiệm miệt vườn.'],
+            [24, 'Làng hoa Cái Mơn', 'Làng nghề & nông nghiệp', 'Vùng trồng hoa, cây cảnh và cây giống ở khu vực Bến Tre cũ, tỉnh Vĩnh Long.'],
+            [24, 'Cồn Quy', 'Du lịch cộng đồng', 'Cồn ven sông thuộc khu vực Bến Tre cũ, tỉnh Vĩnh Long, với vườn cây ăn trái và trải nghiệm miệt vườn.'],
+            [23, 'Chùa Dơi', 'Di tích & tâm linh', 'Ngôi chùa Khmer nổi tiếng tại Sóc Trăng cũ, nay thuộc thành phố Cần Thơ.'],
+            [23, 'Chùa Chén Kiểu', 'Kiến trúc & văn hóa Khmer', 'Ngôi chùa Khmer có kiến trúc trang trí bằng mảnh sành, sứ tại Sóc Trăng cũ, nay thuộc thành phố Cần Thơ.'],
+            [23, 'Khu du lịch Hồ Bể', 'Biển & sinh thái', 'Khu vực ven biển Sóc Trăng cũ, nay thuộc thành phố Cần Thơ, có rừng phòng hộ và bãi bồi.'],
+            // Điểm đến bổ sung, dùng địa giới cấp tỉnh sau sắp xếp năm 2025
+            [22, 'Mũi Đại Lãnh - Mũi Điện', 'Danh thắng ven biển', 'Mũi Đại Lãnh, thường gọi Mũi Điện, là mũi đất và hải đăng ven biển thuộc tỉnh Đắk Lắk, khu vực Phú Yên cũ.'],
+            [15, 'Khu di tích Tân Trào', 'Di tích lịch sử', 'Khu di tích cách mạng Tân Trào ở tỉnh Tuyên Quang, gắn với thời kỳ trước Cách mạng Tháng Tám.'],
+            [15, 'Hồ sinh thái Na Hang - Lâm Bình', 'Hồ & sinh thái', 'Hồ Na Hang và vùng sinh thái Lâm Bình thuộc tỉnh Tuyên Quang, nổi bật với núi đá và lòng hồ.'],
+            [8, 'Chùa Phật Tích', 'Di tích kiến trúc & tâm linh', 'Ngôi chùa cổ ở tỉnh Bắc Ninh, nổi bật với tượng Phật đá và dấu tích thời Lý.'],
+            [8, 'Đền Đô', 'Di tích lịch sử & văn hóa', 'Khu di tích thờ các vua nhà Lý tại tỉnh Bắc Ninh.'],
+            [19, 'Hồ Núi Cốc', 'Hồ & sinh thái', 'Hồ Núi Cốc ở tỉnh Thái Nguyên, có các đảo nhỏ và cảnh quan hồ giữa vùng trung du.'],
+            [19, 'Khu di tích ATK Định Hóa', 'Di tích lịch sử', 'An toàn khu Định Hóa ở tỉnh Thái Nguyên, gắn với căn cứ kháng chiến Việt Bắc.'],
+            [20, 'Khu di tích Đền Hùng', 'Di tích lịch sử & văn hóa', 'Quần thể Đền Hùng trên núi Nghĩa Lĩnh thuộc tỉnh Phú Thọ.'],
+            [20, 'Vườn quốc gia Xuân Sơn', 'Vườn quốc gia & sinh thái', 'Vườn quốc gia Xuân Sơn với rừng, hang động và bản làng thuộc tỉnh Phú Thọ.'],
+            [20, 'Tam Đảo', 'Núi & nghỉ dưỡng', 'Khu du lịch Tam Đảo thuộc tỉnh Phú Thọ sau khi Vĩnh Phúc sáp nhập vào tỉnh mới.'],
+            [21, 'Phố Hiến', 'Di tích lịch sử & văn hóa', 'Quần thể di tích Phố Hiến nằm tại tỉnh Hưng Yên, gắn với thương cảng cổ vùng đồng bằng Bắc Bộ.'],
+            [21, 'Chùa Keo', 'Di tích kiến trúc & tâm linh', 'Chùa Keo ở khu vực Thái Bình cũ, nay thuộc tỉnh Hưng Yên.'],
+            [25, 'Mũi Cà Mau', 'Cực Nam & sinh thái', 'Mũi Cà Mau nằm trong Khu dự trữ sinh quyển thế giới Mũi Cà Mau, tỉnh Cà Mau.'],
+            [25, 'Vườn quốc gia U Minh Hạ', 'Vườn quốc gia & sinh thái', 'Vùng rừng tràm và đất ngập nước thuộc tỉnh Cà Mau.'],
+            [26, 'Vườn quốc gia Tràm Chim', 'Vườn quốc gia & sinh thái', 'Khu Ramsar Tràm Chim ở tỉnh Đồng Tháp, bảo tồn hệ sinh thái đất ngập nước và chim nước.'],
+            [26, 'Khu di tích Xẻo Quýt', 'Di tích lịch sử & sinh thái', 'Khu di tích Xẻo Quýt kết hợp rừng tràm và dấu tích kháng chiến ở tỉnh Đồng Tháp.'],
+            [26, 'Làng hoa Sa Đéc', 'Làng nghề & sinh thái', 'Làng hoa Sa Đéc là vùng trồng hoa nổi tiếng thuộc tỉnh Đồng Tháp.'],
+            [27, 'Vườn quốc gia Cát Tiên', 'Vườn quốc gia & sinh thái', 'Vườn quốc gia Cát Tiên trải trên địa bàn tỉnh Đồng Nai và các tỉnh lân cận; điểm vào Nam Cát Tiên thuộc Đồng Nai.'],
+            [27, 'Hồ Trị An', 'Hồ & sinh thái', 'Hồ Trị An là hồ chứa lớn trên sông Đồng Nai, thuộc tỉnh Đồng Nai.'],
+            [28, 'Núi Bà Đen', 'Núi & tâm linh', 'Núi Bà Đen và quần thể chùa, cáp treo nằm tại tỉnh Tây Ninh.'],
+            [28, 'Làng nổi Tân Lập', 'Sinh thái & trải nghiệm', 'Khu du lịch rừng tràm Tân Lập thuộc khu vực Long An cũ, nay là tỉnh Tây Ninh.'],
+            [29, 'Đảo Lý Sơn', 'Biển đảo & địa chất', 'Đảo Lý Sơn thuộc tỉnh Quảng Ngãi, nổi bật với cảnh quan núi lửa và văn hóa biển đảo.'],
+            [29, 'Măng Đen', 'Cao nguyên & sinh thái', 'Khu du lịch Măng Đen ở khu vực Kon Tum cũ, nay thuộc tỉnh Quảng Ngãi.'],
+            [30, 'Di tích Chiến trường Điện Biên Phủ', 'Di tích lịch sử', 'Quần thể di tích chiến trường Điện Biên Phủ nằm tại tỉnh Điện Biên.'],
+            [30, 'Hồ Pá Khoang', 'Hồ & sinh thái', 'Hồ Pá Khoang và cảnh quan rừng núi thuộc tỉnh Điện Biên.'],
+            [31, 'Ngã ba Đồng Lộc', 'Di tích lịch sử', 'Khu di tích Ngã ba Đồng Lộc nằm tại tỉnh Hà Tĩnh, gắn với tuyến đường Trường Sơn.'],
+            [31, 'Biển Thiên Cầm', 'Biển & nghỉ dưỡng', 'Bãi biển Thiên Cầm thuộc tỉnh Hà Tĩnh, nổi bật với đường bờ cong và núi ven biển.'],
+            [32, 'Đèo Ô Quy Hồ (phía Lai Châu)', 'Cung đường & danh thắng', 'Đèo Ô Quy Hồ nằm trên ranh giới Lai Châu - Lào Cai; địa điểm này ghi nhận đoạn phía Lai Châu.'],
+            [32, 'Thác Tác Tình', 'Thác nước & sinh thái', 'Thác Tác Tình nằm tại tỉnh Lai Châu, giữa khung cảnh núi rừng Tây Bắc.'],
+            [33, 'Núi Mẫu Sơn', 'Núi & nghỉ dưỡng', 'Khu du lịch núi Mẫu Sơn thuộc tỉnh Lạng Sơn, nổi tiếng với khí hậu vùng cao.'],
+            [33, 'Động Tam Thanh', 'Hang động & di tích', 'Động Tam Thanh nằm trong quần thể Nhị - Tam Thanh tại tỉnh Lạng Sơn.'],
+            [34, 'Cao nguyên Mộc Châu', 'Cao nguyên & nông nghiệp', 'Cao nguyên Mộc Châu thuộc tỉnh Sơn La, có đồi chè, đồng cỏ và vườn cây theo mùa.'],
+            [34, 'Ngũ động Bản Ôn', 'Hang động & sinh thái', 'Quần thể Ngũ động Bản Ôn nằm tại cao nguyên Mộc Châu, tỉnh Sơn La.']
+        ];
+
+        const commonsPhoto = (fileName) => `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(fileName)}?width=1200`;
+        const destinationImageCatalog = {
+            'Eo Gió - Kỳ Co': { url: 'https://images.unsplash.com/photo-1688122473317-07a90a20886d?auto=format&fit=crop&w=1200&q=85', source: 'https://unsplash.com/photos/a-body-of-water-with-a-boat-in-the-distance-hjndp69gY1M', credit: 'Unsplash' },
+            'Biển Hồ (T’Nưng)': { url: commonsPhoto('Biển Hồ, TP Pleiku, Gia Lai.jpg'), source: 'https://commons.wikimedia.org/wiki/File:Bi%E1%BB%83n_H%E1%BB%93,_TP_Pleiku,_Gia_Lai.jpg', credit: 'Pxchanh · CC0' },
+            'Bà Nà Hills': { url: 'https://images.unsplash.com/photo-1738627760098-51b0df6f2ac9?auto=format&fit=crop&w=1200&q=85', source: 'https://unsplash.com/photos/a-large-metal-object-on-top-of-a-hill-AguKum837Ic', credit: 'Unsplash' },
+            'Hồ Hoàn Kiếm': { url: 'https://images.unsplash.com/photo-1702118937156-d8f4d86076ac?auto=format&fit=crop&w=1200&q=85', source: 'https://unsplash.com/photos/a-small-building-sitting-in-the-middle-of-a-lake-z7XJZtoMlyk', credit: 'Unsplash' },
+            'Văn Miếu - Quốc Tử Giám': { url: 'https://images.unsplash.com/photo-1759430752835-5cfd9e31ac77?auto=format&fit=crop&w=1200&q=85', source: 'https://unsplash.com/photos/ancient-stone-gate-with-ornate-carvings-and-flags-qY093te-uaI', credit: 'Unsplash' },
+            'Vịnh Hạ Long': { url: 'https://images.unsplash.com/photo-1748102289186-f27325fbdc7b?auto=format&fit=crop&w=1200&q=85', source: 'https://unsplash.com/photos/rocky-islands-rise-from-the-calm-turquoise-water-F4wRROL81XI', credit: 'Unsplash' },
+            'Quần thể danh thắng Tràng An': { url: 'https://images.unsplash.com/photo-1768245075094-86ac5e6ebcca?auto=format&fit=crop&w=1200&q=85', source: 'https://unsplash.com/photos/towering-limestone-karst-formation-covered-in-lush-greenery-5RKSNdD9VmU', credit: 'Unsplash' },
+            'Đại Nội Huế': { url: 'https://images.unsplash.com/photo-1732682953527-b137648a0220?auto=format&fit=crop&w=1200&q=85', source: 'https://unsplash.com/photos/a-large-building-with-a-long-walkway-in-front-of-it-HYeF2tme2fU', credit: 'Unsplash' },
+            'Phố cổ Hội An': { url: 'https://images.unsplash.com/photo-1777891873941-ea5d0ee868af?auto=format&fit=crop&w=1200&q=85', source: 'https://unsplash.com/photos/a-photographer-captures-a-street-scene-with-cyclists-and-lanterns-gXNgbsazPg8', credit: 'Unsplash' },
+            'Vịnh Nha Trang': { url: 'https://images.unsplash.com/photo-1689326232193-d55f0b7965eb?auto=format&fit=crop&w=1200&q=85', source: 'https://unsplash.com/photos/a-view-of-a-beach-with-a-city-in-the-background-ZklRFJUVj8Y', credit: 'Unsplash' },
+            'Dinh Độc Lập': { url: 'https://images.unsplash.com/photo-1780934592685-37b074556fc1?auto=format&fit=crop&w=1200&q=85', source: 'https://unsplash.com/photos/historic-independence-palace-with-fountain-and-manicured-lawn-NuIBQduatNQ', credit: 'Unsplash' },
+            'Đảo Phú Quốc': { url: 'https://images.unsplash.com/photo-1709820331958-7e9367c2e799?auto=format&fit=crop&w=1200&q=85', source: 'https://unsplash.com/photos/palm-trees-line-the-shore-of-a-tropical-beach-nz9b1pZJ-S4', credit: 'Unsplash' },
+            'Sa Pa - Fansipan': { url: 'https://images.unsplash.com/photo-1788950873794-09b56c95d4c9?auto=format&fit=crop&w=1200&q=85', source: 'https://unsplash.com/photos/village-in-terraced-mountain-valley-G2XExfPYbBM', credit: 'Unsplash' },
+            'Phong Nha - Kẻ Bàng': { url: 'https://images.unsplash.com/photo-1698658989153-a60a73549b4a?auto=format&fit=crop&w=1200&q=85', source: 'https://unsplash.com/photos/a-group-of-people-on-a-boat-in-the-water-XW3p2QHqOjI', credit: 'Unsplash' },
+            'Hồ Xuân Hương': { url: commonsPhoto('Da Lat - Xuan Huong Lake.jpg'), source: 'https://commons.wikimedia.org/wiki/File:Da_Lat_-_Xuan_Huong_Lake.jpg', credit: 'P. Hughes · CC BY 4.0' },
+            'Tháp Đôi Quy Nhơn': { url: commonsPhoto('Tháp Đôi, Quy Nhơn - 43083336701.jpg'), source: 'https://commons.wikimedia.org/wiki/File:Th%C3%A1p_%C4%90%C3%B4i,_Quy_Nh%C6%A1n_-_43083336701.jpg', credit: 'Wikimedia Commons · xem trang ảnh' },
+            'Ghềnh Ráng - Tiên Sa': { url: 'https://gialai.nssc.gov.vn/images/uploads/202611/592e41ba9991fa83.webp', source: 'https://gialai.nssc.gov.vn/danh-thang-ghenh-rang-tien-sa-quy-nhon/', credit: 'NSSC Gia Lai' },
+            'Chùa Minh Thành': { url: commonsPhoto('Minh Thanh Temple in Pleiku.jpg'), source: 'https://commons.wikimedia.org/wiki/File:Minh_Thanh_Temple_in_Pleiku.jpg', credit: 'Genghiskhan · CC BY-SA 3.0' },
+            'Mũi Đại Lãnh - Mũi Điện': { url: commonsPhoto('Dien Cape Lighthouse.jpg'), source: 'https://commons.wikimedia.org/wiki/Category:Dien_Cape', credit: 'Wikimedia Commons · xem trang ảnh' },
+            'Hồ Núi Cốc': { url: commonsPhoto('Hồ Núi Cốc.JPG'), source: 'https://commons.wikimedia.org/wiki/File:H%E1%BB%93_N%C3%BAi_C%E1%BB%91c.JPG', credit: 'Nguyễn Thanh Quang · Wikimedia Commons' },
+            'Khu di tích Đền Hùng': { url: commonsPhoto('Cổng đền Hùng (Phú Thọ).jpg'), source: 'https://commons.wikimedia.org/wiki/Category:%C4%90%E1%BB%81n_H%C3%B9ng', credit: 'Wikimedia Commons · xem trang ảnh' },
+            'Núi Bà Đen': { url: commonsPhoto('Toan canh dinh nui Ba Den.jpg'), source: 'https://commons.wikimedia.org/wiki/File:Toan_canh_dinh_nui_Ba_Den.jpg', credit: 'Tư liệu do Sun World cung cấp · CC0' },
+            'Bán đảo Sơn Trà': { url: commonsPhoto('Bán đảo Sơn Trà, nhìn từ bãi biển Đà Nẵng.JPG'), source: 'https://commons.wikimedia.org/wiki/File:B%C3%A1n_%C4%91%E1%BA%A3o_S%C6%A1n_Tr%C3%A0,_nh%C3%ACn_t%E1%BB%AB_b%C3%A3i_bi%E1%BB%83n_%C4%90%C3%A0_N%E1%BA%B5ng.JPG', credit: 'Nguyễn Đông Sơn · CC BY-SA 3.0' },
+            'Ngũ Hành Sơn': { url: commonsPhoto('Marble Mountain Da Nang.jpg'), source: 'https://commons.wikimedia.org/wiki/File:Marble_Mountain_Da_Nang.jpg', credit: 'VeraVidiVici · CC BY-SA 4.0' },
+            'Thung lũng Tình Yêu': { url: commonsPhoto('Thung lũng tình yêu.JPG'), source: 'https://commons.wikimedia.org/wiki/File:Thung_l%C5%A9ng_t%C3%ACnh_y%C3%AAu.JPG', credit: 'Banhtrung1 · phạm vi công cộng' },
+            'Quần đảo Cát Bà': { url: commonsPhoto('Cát Bà Island.jpg'), source: 'https://commons.wikimedia.org/wiki/File:C%C3%A1t_B%C3%A0_Island.jpg', credit: 'Christophe95 · Wikimedia Commons' },
+            'Vịnh Lan Hạ': { url: commonsPhoto('Vịnh Lan Hạ - Quần đảo Cát Bà.jpg'), source: 'https://commons.wikimedia.org/wiki/File:V%E1%BB%8Bnh_Lan_H%E1%BA%A1_-_Qu%E1%BA%A7n_%C4%91%E1%BA%A3o_C%C3%A1t_B%C3%A0.jpg', credit: 'HP1992 · CC BY-SA 4.0' },
+            'Thung lũng Mường Hoa': { url: commonsPhoto('Mường Hoa Valley 13.jpg'), source: 'https://commons.wikimedia.org/wiki/File:M%C6%B0%E1%BB%9Dng_Hoa_Valley_13.jpg', credit: 'Christophe95 · Wikimedia Commons' },
+            'Gành Đá Đĩa': { url: commonsPhoto('Gành Đá Đĩa.jpg'), source: 'https://commons.wikimedia.org/wiki/File:G%C3%A0nh_%C4%90%C3%A1_%C4%90%C4%A9a.jpg', credit: 'Đông Hồ · CC BY-SA 2.0' },
+            'Vườn quốc gia Cát Tiên': { url: commonsPhoto('Cat Tien National Park, Vietnam.jpg'), source: 'https://commons.wikimedia.org/wiki/File:Cat_Tien_National_Park,_Vietnam.jpg', credit: 'Vyacheslav Argenberg · CC BY 2.0' },
+            'Măng Đen': { url: commonsPhoto('Măng Đen 2.jpg'), source: 'https://commons.wikimedia.org/wiki/File:M%C4%83ng_%C4%90en_2.jpg', credit: 'Liverpoolmylove · CC BY-SA 4.0' },
+            'Mũi Cà Mau': { url: commonsPhoto('Muicamau.jpg'), source: 'https://commons.wikimedia.org/wiki/File:Muicamau.jpg', credit: 'Colalumbu · CC BY-SA 4.0' },
+            'Vườn quốc gia Tràm Chim': { url: commonsPhoto('Tràm Chim, Vườn Quốc Gia, Tam Nông , Đồng Tháp, Vietnam - panoramio.jpg'), source: 'https://commons.wikimedia.org/wiki/File:Tr%C3%A0m_Chim,_V%C6%B0%E1%BB%9Dn_Qu%E1%BB%91c_Gia,_Tam_N%C3%B4ng_,_%C4%90%E1%BB%93ng_Th%C3%A1p,_Vietnam_-_panoramio.jpg', credit: 'trungydang · CC BY 3.0' },
+            'Đồi chè Cầu Đất': { url: commonsPhoto('Đồi chè Cầu Đất, tháng 11 năm 2011 - 2.jpg'), source: 'https://commons.wikimedia.org/wiki/File:%C4%90%E1%BB%93i_ch%C3%A8_C%E1%BA%A7u_%C4%90%E1%BA%A5t,_th%C3%A1ng_11_n%C4%83m_2011_-_2.jpg', credit: 'ℍmoong · CC BY 2.0' },
+            'Hồ Trị An': { url: commonsPhoto('Ho Tri An.jpg'), source: 'https://commons.wikimedia.org/wiki/File:Ho_Tri_An.jpg', credit: 'Thien1908 · CC BY-SA 4.0' },
+            'Tam Cốc - Bích Động': { url: commonsPhoto('Tam Coc Ninh Binh.jpg'), source: 'https://commons.wikimedia.org/wiki/File:Tam_Coc_Ninh_Binh.jpg', credit: 'Andre Hospers · Wikimedia Commons' },
+            'Động Thiên Đường': { url: commonsPhoto('Trong động Thiên Đường 1.jpg'), source: 'https://commons.wikimedia.org/wiki/File:Trong_%C4%91%E1%BB%99ng_Thi%C3%AAn_Đ%C6%B0%E1%BB%9Dng_1.jpg', credit: 'Bùi Thụy Đào Nguyên · CC BY-SA 4.0' },
+            'Chợ nổi Cái Răng': { url: commonsPhoto('Một cảnh chợ nổi Cái Răng.jpg'), source: 'https://commons.wikimedia.org/wiki/File:M%E1%BB%99t_c%E1%BA%A3nh_ch%E1%BB%A3_n%E1%BB%95i_C%C3%A1i_R%C4%83ng.jpg', credit: 'Bùi Thụy Đào Nguyên · CC BY-SA 4.0' },
+            'Hồ sinh thái Na Hang - Lâm Bình': { url: commonsPhoto('Na Hang Dam.jpg'), source: 'https://commons.wikimedia.org/wiki/File:Na_Hang_Dam.jpg', credit: 'Thái Nhi · phạm vi công cộng' },
+            'Tam Đảo': { url: commonsPhoto('Khu du lịch Tam Đảo.jpg'), source: 'https://commons.wikimedia.org/wiki/Category:Tam_Dao', credit: 'Wikimedia Commons · xem trang ảnh' }
+        };
+        defaultData.diadiems.forEach(destination => {
+            const photo = destinationImageCatalog[destination.ten];
+            if (photo) Object.assign(destination, { anh: photo.url, nguonAnh: photo.source, creditAnh: photo.credit });
+        });
+
+        const destinationCoverPools = {
+            coast: [
+                'https://images.unsplash.com/photo-1688122473317-07a90a20886d?auto=format&fit=crop&w=1200&q=85',
+                'https://images.unsplash.com/photo-1748102289186-f27325fbdc7b?auto=format&fit=crop&w=1200&q=85',
+                'https://images.unsplash.com/photo-1689326232193-d55f0b7965eb?auto=format&fit=crop&w=1200&q=85',
+                'https://images.unsplash.com/photo-1709820331958-7e9367c2e799?auto=format&fit=crop&w=1200&q=85',
+                'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=85',
+                'https://images.unsplash.com/photo-1500375592092-40eb2168fd21?auto=format&fit=crop&w=1200&q=85'
+            ],
+            mountain: [
+                'https://images.unsplash.com/photo-1788950873794-09b56c95d4c9?auto=format&fit=crop&w=1200&q=85',
+                'https://images.unsplash.com/photo-1768245075094-86ac5e6ebcca?auto=format&fit=crop&w=1200&q=85',
+                'https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=1200&q=85',
+                'https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=1200&q=85'
+            ],
+            water: [
+                'https://images.unsplash.com/photo-1702118937156-d8f4d86076ac?auto=format&fit=crop&w=1200&q=85',
+                'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1200&q=85',
+                'https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=1200&q=85',
+                'https://images.unsplash.com/photo-1768245075094-86ac5e6ebcca?auto=format&fit=crop&w=1200&q=85'
+            ],
+            waterfall: [
+                'https://images.unsplash.com/photo-1433086966358-54859d0ed716?auto=format&fit=crop&w=1200&q=85',
+                'https://images.unsplash.com/photo-1511497584788-876760111969?auto=format&fit=crop&w=1200&q=85'
+            ],
+            forest: [
+                'https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=1200&q=85',
+                'https://images.unsplash.com/photo-1473448912268-2022ce9509d8?auto=format&fit=crop&w=1200&q=85'
+            ],
+            heritage: [
+                'https://images.unsplash.com/photo-1759430752835-5cfd9e31ac77?auto=format&fit=crop&w=1200&q=85',
+                'https://images.unsplash.com/photo-1732682953527-b137648a0220?auto=format&fit=crop&w=1200&q=85',
+                'https://images.unsplash.com/photo-1780934592685-37b074556fc1?auto=format&fit=crop&w=1200&q=85',
+                'https://images.unsplash.com/photo-1777891873941-ea5d0ee868af?auto=format&fit=crop&w=1200&q=85',
+                'https://images.unsplash.com/photo-1599708153386-62bf9f4f4c6b?auto=format&fit=crop&w=1200&q=85'
+            ],
+            cave: [
+                'https://images.unsplash.com/photo-1698658989153-a60a73549b4a?auto=format&fit=crop&w=1200&q=85'
+            ]
+        };
+        function getExtraDestinationPhoto(name, type) {
+            if (destinationImageCatalog[name]) return destinationImageCatalog[name];
+            const text = `${name} ${type}`.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+            const category = /thac|waterfall/.test(text) ? 'waterfall'
+                : /vuon quoc gia|rung|tram chim|cat tien|u minh|mu c mau|mam xanh/.test(text) ? 'forest'
+                : /hang|dong/.test(text) ? 'cave'
+                : /bien|dao|vinh|bai|mui|ganh|ghe|eo gio|cua lo/.test(text) ? 'coast'
+                : /nui|cao nguyen|ruong bac thang|deo|thung lung|fansipan|sapa|rung/.test(text) ? 'mountain'
+                : /ho|song|thac|suoi|cho noi|ninh kieu|cam thanh|mien vuon/.test(text) ? 'water'
+                : /di tich|dinh|thap|chua|den|van hoa|thanh|kien truc|lang nghe/.test(text) ? 'heritage'
+                : 'mountain';
+            const pool = destinationCoverPools[category];
+            let hash = 0;
+            for (let i = 0; i < name.length; i++) hash = (hash * 31 + name.charCodeAt(i)) >>> 0;
+            return { url: pool[hash % pool.length], source: '', credit: '' };
+        }
+
+        extraProvinces.forEach(t => {
+            if (!defaultData.tinhs.some(x => x.id === t.id)) defaultData.tinhs.push(t);
+        });
+        const legacyExtraDestinationCount = 62;
+        extraDestinations.forEach(([tinhId, ten, loai, moTa], index) => {
+            const id = index < legacyExtraDestinationCount ? 100 + index : 100000 + index - legacyExtraDestinationCount;
+            const photo = getExtraDestinationPhoto(ten, loai);
+            defaultData.diadiems.push({
+                id, tinhId, ten, loai,
+                anh: photo.url,
+                nguonAnh: photo.source,
+                creditAnh: photo.credit,
+                moTa
+            });
+        });
+
+        // Mỗi địa điểm có một mục tra cứu báo chí cho từng năm từ 2021 đến 2026.
+        // Link mở Google Tin tức với cụm từ địa điểm + năm để xem các bài báo thực tế phù hợp.
+        const timelineYears = [2021, 2022, 2023, 2024, 2025, 2026];
+        const articleTopics = ['Du lịch & trải nghiệm', 'Văn hóa & di sản', 'Điểm đến & phát triển du lịch'];
+        let generatedArticleId = 10000;
+        defaultData.diadiems.forEach(d => {
+            const province = defaultData.tinhs.find(t => t.id === d.tinhId);
+            timelineYears.forEach((year, index) => {
+                const query = `${d.ten} ${province ? province.ten : ''} du lịch năm ${year}`;
+                const newsUrl = `https://news.google.com/search?q=${encodeURIComponent(query)}&hl=vi&gl=VN&ceid=VN%3Avi`;
+                defaultData.baiviets.push({
+                    id: d.id >= 100000 ? 1000000000 + (d.id - 100000) * 6 + index : generatedArticleId++,
+                    diaDiemId: d.id,
+                    nam: String(year),
+                    chuDe: ['Hình ảnh thực tế', 'Lịch sử / Văn hóa', 'Lễ hội'][index % 3],
+                    tieuDe: `Bài báo về ${d.ten} – thông tin du lịch năm ${year}`,
+                    nguon: 'Google Tin tức – kết quả báo chí',
+                    link: newsUrl,
+                    ngay: `${year}-12-15`,
+                    ai: `Liên kết tra cứu các bài báo được đăng trong năm ${year}, có nội dung liên quan đến ${d.ten} (${province ? province.ten : 'Việt Nam'}). Mở liên kết để xem tiêu đề, cơ quan báo chí và ngày xuất bản của từng bài.`,
+                    noiDung: `Mục này tổng hợp đường dẫn tìm kiếm báo chí theo đúng địa điểm và năm. Kết quả có thể gồm tin về hoạt động du lịch, sự kiện, bảo tồn, văn hóa, lượng khách và trải nghiệm tại ${d.ten}. Hãy kiểm tra ngày đăng và nguồn bài viết trước khi trích dẫn.`
+                });
+            });
+        });
+
+        let db = JSON.parse(localStorage.getItem('tnh26_db')) || defaultData;
+        let currentUser = JSON.parse(localStorage.getItem('tnh26_user')) || null;
+        let selectedTopic = '';
+
+        // Bổ sung dữ liệu mẫu mới vào trình duyệt đã từng mở phiên bản cũ.
+        ['tinhs', 'diadiems', 'baiviets'].forEach(key => {
+            if (!Array.isArray(db[key])) db[key] = [];
+            const idField = 'id';
+            defaultData[key].forEach(item => {
+                if (!db[key].some(oldItem => oldItem[idField] === item[idField])) db[key].push(item);
+            });
+        });
+
+        function saveDB() { localStorage.setItem('tnh26_db', JSON.stringify(db)); }
+        // Chuẩn hóa các mã tỉnh cũ và cập nhật tên tỉnh, địa điểm mặc định đã lưu.
+        const legacyProvinceMap = { 8: 2, 19: 13, 20: 2, 21: 22, 25: 23 };
+        db.diadiems.forEach(savedItem => {
+            if (legacyProvinceMap[savedItem.tinhId]) savedItem.tinhId = legacyProvinceMap[savedItem.tinhId];
+        });
+        defaultData.tinhs.forEach(item => {
+            const savedProvince = db.tinhs.find(oldItem => oldItem.id === item.id);
+            if (savedProvince) savedProvince.ten = item.ten;
+        });
+        defaultData.diadiems.forEach(item => {
+            const savedItem = db.diadiems.find(oldItem => oldItem.id === item.id);
+            if (savedItem) Object.assign(savedItem, item);
+        });
+        saveDB();
+
+        // Với ảnh chưa có trong danh mục cố định, tìm ảnh Commons theo đúng tên địa danh.
+        // Chỉ cập nhật nếu tiêu đề hoặc mô tả ảnh có khớp tên; trang ảnh gốc được gắn để ghi nguồn.
+        function normalizePhotoSearch(value) {
+            return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
+        }
+        async function resolveCommonsDestinationPhoto(destination) {
+            const query = new URLSearchParams({
+                action: 'query', generator: 'search', gsrnamespace: '6', gsrsearch: destination.ten,
+                gsrlimit: '8', prop: 'imageinfo', iiprop: 'url|extmetadata', iiurlwidth: '1200',
+                format: 'json', origin: '*'
+            });
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 9000);
+            try {
+                const response = await fetch(`https://commons.wikimedia.org/w/api.php?${query}`, { signal: controller.signal });
+                if (!response.ok) return false;
+                const result = await response.json();
+                const pages = Object.values(result.query?.pages || {});
+                const normalizedName = normalizePhotoSearch(destination.ten).replace(/[^a-z0-9]+/g, ' ').trim();
+                const ignoredWords = new Set(['khu', 'quoc', 'gia', 'vuon', 'di', 'tich', 'danh', 'lam', 'thang', 'canh', 'du', 'lich', 'dia', 'diem', 'dao', 'quan', 'pho', 'noi', 'thanh', 'bien', 'nui', 'ho', 'thac', 'suoi', 'dong', 'hang', 'den', 'chua', 'lang', 'co', 'do', 'vung', 'cao', 'nguyen', 'mien', 'bai', 'vinh', 'ruong', 'bac', 'thang', 'trai', 'nghiem', 'va']);
+                const terms = normalizedName.split(/\s+/).filter(word => word.length > 2 && !ignoredWords.has(word));
+                const candidates = pages.map(page => {
+                    const image = page.imageinfo?.[0];
+                    if (!image?.thumburl || !image.thumburl.startsWith('https://upload.wikimedia.org/')) return null;
+                    if (image.mime === 'image/svg+xml' || /logo|map|bieu trung|co quan/i.test(page.title)) return null;
+                    const metaText = [page.title, image.extmetadata?.ImageDescription?.value, image.extmetadata?.ObjectName?.value]
+                        .filter(Boolean).join(' ').replace(/<[^>]*>/g, ' ');
+                    const normalizedDetails = normalizePhotoSearch(metaText).replace(/[^a-z0-9]+/g, ' ');
+                    const exactPhrase = normalizedDetails.includes(normalizedName);
+                    const matchedTerms = terms.filter(word => normalizedDetails.includes(word)).length;
+                    return { page, image, exactPhrase, matchedTerms };
+                }).filter(Boolean).sort((a, b) => (Number(b.exactPhrase) * 100 + b.matchedTerms) - (Number(a.exactPhrase) * 100 + a.matchedTerms));
+                const best = candidates[0];
+                if (!best || (!best.exactPhrase && best.matchedTerms < Math.min(2, Math.max(1, terms.length)))) return false;
+                const sourceUrl = `https://commons.wikimedia.org/wiki/${encodeURIComponent(best.page.title.replace(/ /g, '_'))}`;
+                destination.anh = best.image.thumburl;
+                destination.nguonAnh = sourceUrl;
+                destination.creditAnh = 'Wikimedia Commons · xem tác giả và giấy phép';
+                return true;
+            } catch (error) {
+                return false;
+            } finally {
+                clearTimeout(timeoutId);
+            }
+        }
+        async function resolveMissingDestinationPhotos() {
+            const pending = db.diadiems.filter(destination => !destination.nguonAnh);
+            if (!pending.length) return;
+            let cursor = 0;
+            let updated = 0;
+            const worker = async () => {
+                while (cursor < pending.length) {
+                    const destination = pending[cursor++];
+                    if (await resolveCommonsDestinationPhoto(destination)) updated++;
+                }
+            };
+            await Promise.all(Array.from({ length: 3 }, worker));
+            if (updated) {
+                saveDB();
+                if (document.getElementById('tab-home')?.classList.contains('active')) renderHome();
+            }
+        }
+
+        function notify(msg, type = 'success') {
+            const box = document.getElementById('toast-box');
+            const el = document.createElement('div');
+            const colors = type === 'error' ? 'bg-rose-600 text-white' : 'bg-emerald-700 text-white';
+            el.className = `${colors} px-5 py-3 rounded-xl shadow-lg font-medium text-sm flex items-center gap-2`;
+            el.innerHTML = `<span>${msg}</span>`;
+            box.appendChild(el);
+            setTimeout(() => el.remove(), 3500);
+        }
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-section').forEach(el => el.classList.remove('active'));
+            document.getElementById(`tab-${tabName}`).classList.add('active');
+            
+            document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('text-emerald-600', 'bg-emerald-50'));
+            const activeBtn = document.getElementById(`nav-${tabName}`);
+            if (activeBtn) activeBtn.classList.add('text-emerald-600', 'bg-emerald-50');
+
+            if (tabName === 'home') renderHome();
+            if (tabName === 'tours') renderTours();
+            if (tabName === 'hotels') renderHotels();
+            if (tabName === 'profile') renderProfile();
+            if (tabName === 'admin') renderAdmin();
+            lucide.createIcons();
+        }
+
+        function renderNavAuth() {
+            const area = document.getElementById('auth-nav-area');
+            if (!currentUser) {
+                area.innerHTML = `<button onclick="switchTab('auth')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg font-semibold text-sm">Đăng nhập / Đăng ký</button>`;
+            } else if (currentUser.role === 'ADMIN') {
+                area.innerHTML = `
+                    <button onclick="switchTab('admin')" class="bg-amber-100 text-amber-800 px-3 py-1.5 rounded-lg font-semibold text-sm flex items-center gap-1"><i data-lucide="shield-check" class="w-4 h-4"></i> Quản trị</button>
+                    <button onclick="logout()" class="text-rose-600 hover:bg-rose-50 px-2 py-1.5 rounded-lg text-sm font-bold">Thoát</button>`;
+            } else {
+                area.innerHTML = `
+                    <button onclick="switchTab('profile')" class="bg-emerald-50 text-emerald-700 px-3 py-1.5 rounded-lg font-semibold text-sm flex items-center gap-1"><i data-lucide="user" class="w-4 h-4"></i> ${currentUser.name}</button>
+                    <button onclick="logout()" class="text-rose-600 hover:bg-rose-50 px-2 py-1.5 rounded-lg text-sm font-bold">Thoát</button>`;
+            }
+            lucide.createIcons();
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const u = document.getElementById('login-user').value.trim();
+            const p = document.getElementById('login-pass').value.trim();
+            const found = db.users.find(x => x.user === u && x.pass === p);
+            if (!found) return notify('Tên đăng nhập hoặc mật khẩu không chính xác!', 'error');
+            if (found.status === 'Bị khóa') return notify('Tài khoản của bạn đã bị khóa!', 'error');
+            
+            currentUser = found;
+            localStorage.setItem('tnh26_user', JSON.stringify(currentUser));
+            renderNavAuth();
+            notify(`Chào mừng ${found.name} đăng nhập thành công!`);
+            switchTab(found.role === 'ADMIN' ? 'admin' : 'home');
+        }
+
+        function handleRegister(e) {
+            e.preventDefault();
+            const u = document.getElementById('reg-user').value.trim();
+            if (db.users.some(x => x.user === u)) return notify('Tên đăng nhập đã tồn tại!', 'error');
+            db.users.push({
+                user: u,
+                pass: document.getElementById('reg-pass').value,
+                role: 'USER',
+                name: document.getElementById('reg-name').value,
+                email: document.getElementById('reg-email').value,
+                phone: '',
+                hang: 'Đồng',
+                status: 'Hoạt động'
+            });
+            saveDB();
+            notify('Đăng ký thành công! Hãy đăng nhập ở khung bên trái.');
+            e.target.reset();
+        }
+
+        function logout() {
+            if (confirm('Bạn có chắc chắn muốn đăng xuất?')) {
+                currentUser = null;
+                localStorage.removeItem('tnh26_user');
+                renderNavAuth();
+                switchTab('home');
+                notify('Đã đăng xuất.');
+            }
+        }
+
+        function initFilters() {
+            const selTinh = document.getElementById('f-tinh');
+            const selDD = document.getElementById('f-diadiem');
+            const selectedTinh = String(selTinh.value || '');
+            const selectedDD = String(selDD.value || '');
+
+            // Nạp lại danh sách tỉnh/thành, đồng thời tránh mất lựa chọn hiện tại.
+            selTinh.innerHTML = '<option value="">-- Tất cả Tỉnh/TP --</option>' +
+                db.tinhs
+                    .slice()
+                    .sort((a, b) => a.ten.localeCompare(b.ten, 'vi'))
+                    .map(t => `<option value="${String(t.id)}">${t.ten}</option>`)
+                    .join('');
+            selTinh.value = db.tinhs.some(t => String(t.id) === selectedTinh) ? selectedTinh : '';
+
+            // Luôn dựng lại danh sách địa điểm theo tỉnh/thành đang được chọn.
+            updateDestinationOptions(selectedDD);
+
+            const topics = ['Ẩm thực', 'Lễ hội', 'Lịch sử / Văn hóa', 'Hình ảnh thực tế'];
+            document.getElementById('topic-chips').innerHTML = '<span class="text-sm text-emerald-100">Chủ đề:</span>' + topics.map(t => `
+                <button onclick="toggleTopic('${t}')" class="px-3 py-1 rounded-full text-xs font-semibold transition ${selectedTopic === t ? 'bg-amber-400 text-slate-900' : 'bg-emerald-900/50 text-white hover:bg-emerald-900'}"># ${t}</button>
+            `).join('');
+        }
+
+        // Chỉ hiển thị địa điểm có tinhId trùng với tỉnh/thành đang chọn.
+        function updateDestinationOptions(preferredDestinationId = '') {
+            const selTinh = document.getElementById('f-tinh');
+            const selDD = document.getElementById('f-diadiem');
+            const selectedProvinceId = String(selTinh.value || '').trim();
+
+            const availableDestinations = db.diadiems.filter(d =>
+                !selectedProvinceId || String(d.tinhId).trim() === selectedProvinceId
+            );
+
+            const options = availableDestinations
+                .slice()
+                .sort((a, b) => String(a.ten).localeCompare(String(b.ten), 'vi'))
+                .map(d => `<option value="${String(d.id)}">${d.ten}</option>`)
+                .join('');
+
+            selDD.innerHTML = '<option value="">-- Tất cả Địa điểm --</option>' + options;
+
+            // Chỉ giữ lựa chọn cũ nếu địa điểm vẫn thuộc tỉnh/thành vừa chọn.
+            const requestedId = String(preferredDestinationId || '').trim();
+            selDD.value = availableDestinations.some(d => String(d.id) === requestedId) ? requestedId : '';
+        }
+
+        function onProvinceChange() {
+            // Xóa địa điểm cũ, nạp đúng các địa điểm thuộc tỉnh/thành vừa chọn.
+            updateDestinationOptions('');
+            renderHome();
+        }
+
+        function toggleTopic(t) { selectedTopic = (selectedTopic === t) ? '' : t; initFilters(); renderHome(); }
+        function resetFilters() {
+            document.getElementById('f-keyword').value = '';
+            document.getElementById('f-tinh').value = '';
+            document.getElementById('f-diadiem').value = '';
+            document.getElementById('f-nam').value = '';
+            selectedTopic = '';
+            initFilters();
+            renderHome();
+        }
+
+        function normalizeSearch(value) {
+            return String(value || '').toLocaleLowerCase('vi').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').trim();
+        }
+
+        function renderHome() {
+            const kw = normalizeSearch(document.getElementById('f-keyword').value);
+            const tinhId = document.getElementById('f-tinh').value;
+            const ddId = document.getElementById('f-diadiem').value;
+            const nam = document.getElementById('f-nam').value;
+
+            const matchDestination = d => {
+                const tinh = db.tinhs.find(t => t.id === d.tinhId);
+                const haystack = normalizeSearch([d.ten, d.loai, d.moTa, tinh?.ten].join(' '));
+                return (!kw || haystack.includes(kw)) &&
+                    (!tinhId || d.tinhId == tinhId) &&
+                    (!ddId || d.id == ddId);
+            };
+
+            const visibleDestinations = db.diadiems.filter(matchDestination);
+            document.getElementById('grid-diadiem').innerHTML = visibleDestinations.length
+                ? visibleDestinations.map(d => {
+                    const tinh = db.tinhs.find(t => t.id === d.tinhId);
+                    return `
+                    <div class="bg-white rounded-xl overflow-hidden shadow-sm border border-slate-200 flex flex-col">
+                        <img src="${d.anh}" alt="${d.ten}" class="h-44 w-full object-cover" loading="lazy">
+                        ${d.nguonAnh ? `<div class="px-4 pt-2 text-[10px] text-slate-400">Ảnh: <a href="${d.nguonAnh}" target="_blank" rel="noopener noreferrer" class="underline hover:text-slate-600">${d.creditAnh || 'Nguồn ảnh'}</a></div>` : ''}
+                        <div class="p-5 flex-grow flex flex-col justify-between">
+                            <div>
+                                <div class="flex justify-between text-xs font-bold text-emerald-700 mb-1 gap-2">
+                                    <span>${tinh ? tinh.ten : ''}</span>
+                                    <span class="bg-emerald-50 px-2 py-0.5 rounded">${d.loai}</span>
+                                </div>
+                                <h3 class="text-lg font-bold text-slate-900 mb-1">${d.ten}</h3>
+                                <p class="text-slate-600 text-sm">${d.moTa}</p>
+                            </div>
+                            <button onclick="openDestinationDetail(${d.id})" class="mt-4 w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-4 rounded-lg text-sm transition">
+                                Khám phá chi tiết địa điểm →
+                            </button>
+                        </div>
+                    </div>`;
+                }).join('')
+                : `<div class="md:col-span-3 bg-white border border-dashed border-slate-300 rounded-xl p-8 text-center text-slate-500">Không tìm thấy địa điểm phù hợp. Hãy thử từ khóa khác hoặc xóa bộ lọc.</div>`;
+
+            const filtered = db.baiviets.filter(b => {
+                const dd = db.diadiems.find(d => d.id == b.diaDiemId);
+                const tinh = dd ? db.tinhs.find(t => t.id == dd.tinhId) : null;
+                const searchable = normalizeSearch([
+                    b.tieuDe, b.noiDung, b.ai, b.chuDe, b.nguon,
+                    dd?.ten, dd?.loai, dd?.moTa, tinh?.ten
+                ].join(' '));
+                if (kw && !searchable.includes(kw)) return false;
+                if (tinhId && (!dd || dd.tinhId != tinhId)) return false;
+                if (ddId && b.diaDiemId != ddId) return false;
+                if (nam && b.nam != nam) return false;
+                if (selectedTopic && b.chuDe != selectedTopic) return false;
+                return true;
+            });
+
+            document.getElementById('count-baiviet').innerText = filtered.length;
+            document.getElementById('timeline-list').innerHTML = filtered.length === 0
+                ? `<p class="text-slate-500 pl-6">Không tìm thấy bài viết phù hợp với bộ lọc hiện tại.</p>`
+                : filtered.map(b => {
+                    const dd = db.diadiems.find(d => d.id == b.diaDiemId);
+                    const tinh = dd ? db.tinhs.find(t => t.id == dd.tinhId) : null;
+                    return `
+                    <div class="relative pl-6 sm:pl-8">
+                        <span class="absolute -left-3.5 top-1 bg-emerald-600 text-white text-xs font-bold px-2 py-1 rounded-full shadow">${b.nam}</span>
+                        <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+                            <div class="flex flex-wrap gap-2 text-xs text-slate-500 mb-2">
+                                <span class="font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded">${tinh?.ten || ''} • ${dd?.ten || ''}</span>
+                                <span class="bg-slate-100 px-2.5 py-1 rounded font-medium"># ${b.chuDe}</span>
+                                <span>Nguồn: <b>${b.nguon}</b> (${b.ngay})</span>
+                            </div>
+                            <h3 class="text-xl font-bold text-slate-900 mb-3">${b.tieuDe}</h3>
+                            <div class="bg-amber-50 border border-amber-200 rounded-lg p-3.5 mb-3 text-sm text-slate-800">
+                                <b class="text-amber-800 block mb-1">✨ Tóm tắt / giới thiệu nhanh:</b>${b.ai}
+                            </div>
+                            <p class="text-slate-600 text-sm mb-3">${b.noiDung}</p>
+                            ${b.link ? `<a href="${b.link}" target="_blank" rel="noopener noreferrer" class="text-sm font-semibold text-sky-700 hover:underline">Xem bài báo liên quan trong năm này ↗</a>` : ''}
+                        </div>
+                    </div>`;
+                }).join('');
+        }
+        // Hồ sơ giới thiệu cho từng điểm đến. Nội dung là dữ liệu tham khảo biên soạn cho website.
+        const destinationProfiles = {
+            1: { viTri:'Khu vực Nhơn Lý, Quy Nhơn cũ, tỉnh Gia Lai', gioiThieu:'Kỳ Co nổi bật với bãi cát, làn nước biển trong và địa hình ven bờ; Eo Gió có cung đường ngắm biển men theo sườn núi.', lichSu:'Khu vực Nhơn Lý gắn với đời sống cư dân miền biển, nghề đánh bắt và văn hóa làng chài ven biển.', vanHoa:'Có thể tìm hiểu sinh hoạt làng chài, tín ngưỡng dân gian miền biển và các lễ hội cộng đồng địa phương.', dacSan:'Hải sản địa phương, bánh xèo tôm nhảy, bún chả cá và các món chế biến từ cá, mực.' },
+            2: { viTri:'Khu vực Pleiku, tỉnh Gia Lai', gioiThieu:'Biển Hồ T’Nưng là hồ nước ngọt hình thành trong miệng núi lửa đã tắt, được biết đến với cảnh quan mặt hồ và rừng thông.', lichSu:'Hồ gắn với cảnh quan núi lửa cổ và quá trình hình thành địa chất đặc trưng của cao nguyên Pleiku.', vanHoa:'Không gian văn hóa địa phương chịu ảnh hưởng của các cộng đồng dân tộc Tây Nguyên, đặc biệt là văn hóa Jrai.', dacSan:'Phở khô Gia Lai, cơm lam, gà nướng và các món ăn từ nguyên liệu cao nguyên.' },
+            3: { viTri:'Khu du lịch Sun World Bà Nà Hills, thành phố Đà Nẵng', gioiThieu:'Bà Nà Hills là khu du lịch nghỉ dưỡng trên núi, nổi bật với khí hậu mát mẻ, Cầu Vàng, tuyến cáp treo và các công trình tham quan.', lichSu:'Bà Nà từng được người Pháp khai thác làm khu nghỉ dưỡng đầu thế kỷ XX; ngày nay phát triển thành điểm du lịch quy mô lớn.', vanHoa:'Không gian tham quan kết hợp cảnh quan núi rừng với kiến trúc mô phỏng châu Âu và các hoạt động biểu diễn.', dacSan:'Mì Quảng, bánh tráng cuốn thịt heo, bánh khô mè và đặc sản ẩm thực Đà Nẵng.' },
+            4: { viTri:'Quận Hoàn Kiếm, thành phố Hà Nội', gioiThieu:'Hồ Hoàn Kiếm nằm giữa trung tâm Thủ đô, gắn với Tháp Rùa, đền Ngọc Sơn và không gian phố đi bộ cuối tuần.', lichSu:'Hồ gắn với truyền thuyết vua Lê trả gươm và nhiều dấu mốc lịch sử, văn hóa của Thăng Long – Hà Nội.', vanHoa:'Là không gian sinh hoạt cộng đồng, tổ chức hoạt động văn hóa và kết nối khu phố cổ với các di tích trung tâm.', dacSan:'Phở Hà Nội, bún chả, cốm, chả cá và kem Tràng Tiền.' },
+            5: { viTri:'Quận Đống Đa, thành phố Hà Nội', gioiThieu:'Văn Miếu – Quốc Tử Giám là quần thể di tích gồm Văn Miếu, Quốc Tử Giám, hồ Văn và khu bia tiến sĩ.', lichSu:'Văn Miếu được xây dựng năm 1070; Quốc Tử Giám hình thành năm 1076, thường được xem là trường đại học đầu tiên của Việt Nam.', vanHoa:'Di tích thể hiện truyền thống hiếu học, tôn sư trọng đạo và lịch sử giáo dục Việt Nam.', dacSan:'Có thể kết hợp khám phá ẩm thực Hà Nội như phở, bún thang, bánh cuốn và trà sen.' },
+            6: { viTri:'Thành phố Hạ Long và các khu vực ven vịnh, tỉnh Quảng Ninh', gioiThieu:'Vịnh Hạ Long nổi tiếng với cảnh quan hàng nghìn đảo đá vôi, hang động, vùng nước kín và hệ sinh thái biển.', lichSu:'Vịnh có giá trị địa chất, địa mạo nổi bật và gắn với nhiều dấu tích cư trú, văn hóa khảo cổ ven biển.', vanHoa:'Đời sống cộng đồng ngư dân, làng chài và văn hóa biển là một phần quan trọng trong trải nghiệm địa phương.', dacSan:'Chả mực Hạ Long, sá sùng, ngán, sam biển và các món hải sản.' },
+            7: { viTri:'Thành phố Hoa Lư, tỉnh Ninh Bình', gioiThieu:'Tràng An là quần thể núi đá vôi, sông nước, hang xuyên thủy và các di tích lịch sử, được tham quan phổ biến bằng thuyền.', lichSu:'Khu vực gắn với cố đô Hoa Lư và nhiều dấu tích lịch sử qua các thời kỳ Đinh, Tiền Lê và Lý.', vanHoa:'Các đền, phủ, lễ hội và cảnh quan văn hóa phản ánh sự giao hòa giữa con người với môi trường karst.', dacSan:'Cơm cháy, thịt dê núi, miến lươn và các món ăn đặc trưng Ninh Bình.' },
+            8: { viTri:'Đại Nội nằm trong Kinh thành Huế, thành phố Huế', gioiThieu:'Đại Nội là trung tâm quan trọng của Quần thể di tích Cố đô Huế, gồm Hoàng Thành và Tử Cấm Thành.', lichSu:'Công trình được xây dựng dưới triều Nguyễn từ đầu thế kỷ XIX và là nơi diễn ra các hoạt động chính trị, nghi lễ của hoàng gia.', vanHoa:'Kiến trúc cung đình, nghi lễ triều Nguyễn, nghệ thuật trang trí và nhã nhạc cung đình tạo nên bản sắc riêng.', dacSan:'Bún bò Huế, cơm hến, bánh bèo, bánh nậm, bánh lọc và chè Huế.' },
+            9: { viTri:'Thành phố Hội An, thành phố Đà Nẵng', gioiThieu:'Phố cổ Hội An là đô thị di sản với nhà cổ, hội quán, Chùa Cầu, sông Hoài và những tuyến phố đặc trưng.', lichSu:'Hội An từng là thương cảng quốc tế sầm uất từ thế kỷ XVI đến XIX, nơi giao thương của nhiều cộng đồng.', vanHoa:'Di sản thể hiện sự giao thoa văn hóa Việt, Hoa, Nhật và phương Tây; đèn lồng, nghề thủ công và lễ hội là nét đặc sắc.', dacSan:'Cao lầu, mì Quảng, cơm gà Hội An, bánh mì và chè bắp.' },
+            10: { viTri:'Thành phố Nha Trang, tỉnh Khánh Hòa', gioiThieu:'Vịnh Nha Trang có nhiều đảo ven bờ, bãi tắm và hệ sinh thái biển, phù hợp với hoạt động tham quan và nghỉ dưỡng.', lichSu:'Không gian ven vịnh gắn với lịch sử cư trú, giao thương biển và sự phát triển của đô thị Nha Trang.', vanHoa:'Văn hóa biển, làng chài và di sản Chăm như Tháp Bà Ponagar góp phần tạo nên bản sắc địa phương.', dacSan:'Bún chả cá, nem nướng Ninh Hòa, bánh căn, yến sào và hải sản.' },
+            11: { viTri:'Quận 1, Thành phố Hồ Chí Minh', gioiThieu:'Dinh Độc Lập là công trình kiến trúc tiêu biểu ở trung tâm thành phố, hiện là di tích lịch sử đặc biệt.', lichSu:'Công trình hiện nay được xây dựng trong thập niên 1960 trên nền Dinh Norodom trước đó; nơi đây gắn với sự kiện lịch sử ngày 30/4/1975.', vanHoa:'Không gian trưng bày giúp tìm hiểu lịch sử Việt Nam hiện đại, kiến trúc và các hiện vật của một giai đoạn lịch sử.', dacSan:'Cơm tấm, bánh mì, hủ tiếu, phá lấu và nhiều món ăn đường phố Nam Bộ.' },
+            12: { viTri:'Đặc khu Phú Quốc, tỉnh An Giang', gioiThieu:'Phú Quốc là đảo lớn ở vùng biển Tây Nam, có bãi biển, rừng tự nhiên, làng chài và các khu bảo tồn.', lichSu:'Đảo gắn với lịch sử khai phá vùng biển Tây Nam, hoạt động đánh bắt, sản xuất nước mắm và hồ tiêu.', vanHoa:'Văn hóa làng chài, nghề làm nước mắm, lễ hội truyền thống và đời sống cư dân biển là những nét đáng tìm hiểu.', dacSan:'Nước mắm Phú Quốc, gỏi cá trích, ghẹ Hàm Ninh, bún quậy và hồ tiêu.' },
+            13: { viTri:'Thị xã Sa Pa, tỉnh Lào Cai', gioiThieu:'Sa Pa nổi bật với địa hình núi cao, ruộng bậc thang, bản làng và tuyến tham quan Fansipan – nóc nhà Đông Dương.', lichSu:'Sa Pa phát triển thành điểm nghỉ dưỡng từ đầu thế kỷ XX và là nơi sinh sống lâu đời của nhiều cộng đồng dân tộc.', vanHoa:'Văn hóa H’Mông, Dao, Tày, Giáy thể hiện qua trang phục, chợ phiên, nghề thủ công và kiến trúc bản làng.', dacSan:'Thắng cố, cá hồi, cá tầm, lợn bản, rau mầm đá và các món nướng.' },
+            14: { viTri:'Khu vực Phong Nha, tỉnh Quảng Trị (Quảng Bình cũ)', gioiThieu:'Phong Nha – Kẻ Bàng là vườn quốc gia có hệ thống núi đá vôi, hang động, sông ngầm và đa dạng sinh học.', lichSu:'Khu vực có giá trị địa chất lâu dài, đồng thời lưu giữ dấu tích khảo cổ và lịch sử hoạt động của con người.', vanHoa:'Cộng đồng địa phương gắn bó với rừng, sông và hoạt động du lịch sinh thái, khám phá hang động.', dacSan:'Cháo canh, bánh bột lọc, bánh khoái, cá sông Son và khoai deo.' },
+            15: { viTri:'Khu vực Đà Lạt cũ, tỉnh Lâm Đồng', gioiThieu:'Hồ Xuân Hương là hồ nước nhân tạo nằm giữa trung tâm Đà Lạt, bao quanh bởi công viên và các tuyến đường đô thị.', lichSu:'Hồ hình thành từ công trình đập ngăn dòng suối Cam Ly và trở thành cảnh quan biểu tượng của Đà Lạt.', vanHoa:'Không gian hồ gắn với sinh hoạt cộng đồng, hoạt động thể thao, lễ hội và hình ảnh thành phố nghỉ dưỡng.', dacSan:'Bánh căn, bánh ướt lòng gà, atiso, dâu tây và các món rau củ xứ lạnh.' },
+            16: { viTri:'Phường Đống Đa, thành phố Quy Nhơn, tỉnh Gia Lai', gioiThieu:'Tháp Đôi là cụm tháp Chăm nằm trong lòng đô thị Quy Nhơn, gồm hai công trình gạch có hình thức kiến trúc đặc trưng.', lichSu:'Cụm tháp được xây dựng trong thời kỳ vương quốc Champa, thường được định niên đại khoảng thế kỷ XII–XIII.', vanHoa:'Di tích phản ánh nghệ thuật kiến trúc, điêu khắc và tín ngưỡng Hindu của cư dân Champa xưa.', dacSan:'Bánh ít lá gai, tré, nem chợ Huyện, bún chả cá và bánh xèo tôm nhảy.' },
+            17: { viTri:'Phường Ghềnh Ráng, khu vực Quy Nhơn cũ, tỉnh Gia Lai', gioiThieu:'Ghềnh Ráng – Tiên Sa là danh thắng ven biển nổi bật với bãi Đá Trứng, bãi tắm Hoàng Hậu và sườn núi Xuân Vân.', lichSu:'Ghềnh Ráng gắn với lịch sử phát triển du lịch Quy Nhơn và tên tuổi thi sĩ Hàn Mặc Tử.', vanHoa:'Khu vực có đồi Thi Nhân, mộ Hàn Mặc Tử và các không gian văn hóa – cảnh quan ven biển.', dacSan:'Bánh ít lá gai, bún chả cá Quy Nhơn, bánh xèo tôm nhảy và hải sản.' }
+        };
+
+        function openDestinationDetail(destinationId) {
+            const d = db.diadiems.find(x => x.id == destinationId);
+            if (!d) return notify('Không tìm thấy địa điểm này.', 'error');
+            const tinh = db.tinhs.find(x => x.id == d.tinhId);
+            const profile = destinationProfiles[d.id] || {
+                viTri: tinh?.ten || 'Việt Nam',
+                gioiThieu: d.moTa || 'Thông tin giới thiệu đang được cập nhật.',
+                lichSu: 'Thông tin lịch sử của địa điểm đang được biên tập và bổ sung.',
+                vanHoa: 'Thông tin văn hóa địa phương đang được cập nhật.',
+                dacSan: 'Đặc sản địa phương đang được cập nhật.'
+            };
+            const related = db.baiviets.filter(b => b.diaDiemId == d.id).sort((a,b) => Number(b.nam)-Number(a.nam));
+            const years = [2026, 2025, 2024, 2023, 2022, 2021];
+            const timeline = years.map(year => {
+                const articles = related.filter(b => Number(b.nam) === year);
+                const searchUrl = 'https://news.google.com/search?q=' + encodeURIComponent('"' + d.ten + '" ' + year + ' ' + (tinh?.ten || 'Việt Nam')) + '&hl=vi&gl=VN&ceid=VN:vi';
+                return `
+                    <div class="border-l-2 border-emerald-200 pl-5 pb-6 relative">
+                        <span class="absolute -left-[9px] top-1 w-4 h-4 rounded-full bg-emerald-600 border-4 border-white"></span>
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <h3 class="text-lg font-extrabold text-slate-800">Năm ${year}</h3>
+                            <a href="${searchUrl}" target="_blank" rel="noopener noreferrer" class="text-sm font-semibold text-sky-700 hover:underline">Tìm bài báo năm ${year} ↗</a>
+                        </div>
+                        ${articles.length ? articles.map(b => `
+                            <article class="bg-white border border-slate-200 rounded-xl p-4 mb-3 shadow-sm">
+                                <div class="flex flex-wrap gap-2 text-xs text-slate-500 mb-2">
+                                    <span class="bg-emerald-50 text-emerald-700 px-2 py-1 rounded font-semibold">${b.chuDe || 'Du lịch'}</span>
+                                    <span>Nguồn: <b>${b.nguon || 'Chưa cập nhật'}</b></span>
+                                    <span>Ngày đăng: ${b.ngay || 'Chưa cập nhật'}</span>
+                                </div>
+                                <h4 class="font-bold text-slate-900 mb-2">${b.tieuDe}</h4>
+                                <p class="text-sm text-slate-600 mb-2">${b.ai || b.noiDung || ''}</p>
+                                ${b.link ? `<a class="text-sm text-sky-700 font-semibold hover:underline" href="${b.link}" target="_blank" rel="noopener noreferrer">Mở nguồn bài viết ↗</a>` : '<span class="text-xs text-slate-400">Chưa có đường dẫn bài viết cụ thể trong dữ liệu.</span>'}
+                            </article>`).join('') : `
+                            <div class="bg-slate-50 border border-dashed border-slate-300 rounded-xl p-4 text-sm text-slate-600">
+                                Chưa có bài viết được lưu trong cơ sở dữ liệu VietJourney cho năm ${year}. Bạn có thể dùng liên kết tra cứu bên trên để tìm các bài báo liên quan.
+                            </div>`}
+                    </div>`;
+            }).join('');
+
+            document.getElementById('destination-detail').innerHTML = `
+                <div class="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm mb-7">
+                    <img src="${d.anh}" alt="${d.ten}" class="w-full h-64 md:h-96 object-cover" onerror="this.src='https://placehold.co/1200x500?text=VietJourney'">
+                    ${d.nguonAnh ? `<div class="px-6 pt-2 text-xs text-slate-400">Ảnh: <a href="${d.nguonAnh}" target="_blank" rel="noopener noreferrer" class="underline hover:text-slate-600">${d.creditAnh || 'Nguồn ảnh'}</a></div>` : ''}
+                    <div class="p-6 md:p-8">
+                        <div class="flex flex-wrap gap-2 mb-3"><span class="bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full text-xs font-bold">${tinh?.ten || 'Việt Nam'}</span><span class="bg-slate-100 text-slate-700 px-3 py-1 rounded-full text-xs font-semibold">${d.loai || 'Điểm tham quan'}</span></div>
+                        <h1 class="text-3xl md:text-4xl font-extrabold text-slate-900 mb-3">${d.ten}</h1>
+                        <p class="text-slate-600 leading-7">${profile.gioiThieu}</p>
+                        <div class="mt-5 flex items-start gap-2 text-sm text-slate-600"><i data-lucide="map-pin" class="w-5 h-5 text-emerald-600 shrink-0"></i><span><b>Vị trí:</b> ${profile.viTri}</span></div>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-5 mb-8">
+                    <div class="bg-white rounded-xl border border-slate-200 p-5"><h2 class="font-bold text-lg mb-2 flex gap-2"><i data-lucide="landmark" class="text-emerald-600"></i> Lịch sử</h2><p class="text-sm text-slate-600 leading-6">${profile.lichSu}</p></div>
+                    <div class="bg-white rounded-xl border border-slate-200 p-5"><h2 class="font-bold text-lg mb-2 flex gap-2"><i data-lucide="drum" class="text-emerald-600"></i> Văn hóa</h2><p class="text-sm text-slate-600 leading-6">${profile.vanHoa}</p></div>
+                    <div class="bg-white rounded-xl border border-slate-200 p-5"><h2 class="font-bold text-lg mb-2 flex gap-2"><i data-lucide="utensils" class="text-emerald-600"></i> Đặc sản</h2><p class="text-sm text-slate-600 leading-6">${profile.dacSan}</p></div>
+                </div>
+                <div class="mb-4 flex flex-wrap items-end justify-between gap-3"><div><p class="text-xs uppercase tracking-wider text-emerald-700 font-bold mb-1">Tin tức & tư liệu</p><h2 class="text-2xl font-extrabold text-slate-900">Bài viết theo dòng thời gian</h2></div><span class="text-sm text-slate-500">${related.length} bài viết đang có trong dữ liệu</span></div>
+                <div class="bg-white rounded-2xl border border-slate-200 p-5 md:p-7"><div class="ml-2">${timeline}</div></div>
+                <p class="text-xs text-slate-500 mt-4">Lưu ý: Các nội dung giới thiệu là thông tin tham khảo. Liên kết Google Tin tức là kết quả tra cứu theo từ khóa và năm, không đồng nghĩa VietJourney đã xác minh từng bài báo.</p>
+            `;
+            switchTab('destination');
+            lucide.createIcons();
+            window.scrollTo({top:0,behavior:'smooth'});
+        }
+
+        function renderTours() {
+            document.getElementById('grid-tours').innerHTML = db.tours.map(t => `
+                <div class="bg-white rounded-xl p-6 shadow-sm border border-slate-200 flex flex-col justify-between">
+                    <div>
+                        <div class="flex justify-between items-start gap-3 mb-2">
+                            <h2 class="text-lg font-bold text-slate-900">${t.ten}</h2>
+                            <span class="bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-1 rounded-full">${t.thoiGian}</span>
+                        </div>
+                        <p class="text-sm text-slate-600 bg-slate-50 p-3 rounded-lg mb-4"><b>Lịch trình:</b> ${t.lichTrinh}</p>
+                    </div>
+                    <div>
+                        <div class="flex justify-between items-center border-t pt-3 mb-3">
+                            <span class="text-xl font-bold text-rose-600">${t.gia.toLocaleString()} đ/khách</span>
+                            <span class="text-sm font-semibold text-slate-600">Tối đa: ${t.cho} chỗ</span>
+                        </div>
+                        <form onsubmit="bookTour(event, ${t.id})" class="grid grid-cols-3 gap-2">
+                            <input type="date" id="date-${t.id}" required class="px-2 py-2 border rounded-lg text-sm">
+                            <input type="number" id="qty-${t.id}" min="1" max="${t.cho}" value="1" required class="px-2 py-2 border rounded-lg text-sm">
+                            <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 rounded-lg text-sm">Đặt Tour</button>
+                        </form>
+                    </div>
+                </div>
+            `).join('');
+
+            const sec = document.getElementById('user-booked-section');
+            if (currentUser && currentUser.role === 'USER') {
+                sec.classList.remove('hidden');
+                const myBookings = db.bookings.filter(b => b.user === currentUser.user);
+                document.getElementById('table-user-bookings').innerHTML = myBookings.map(b => `
+                    <tr>
+                        <td class="py-3 px-4 font-bold">#${b.id}</td>
+                        <td class="py-3 px-4">${b.tourTen}</td>
+                        <td class="py-3 px-4">${b.ngayDi}</td>
+                        <td class="py-3 px-4">${b.soNguoi}</td>
+                        <td class="py-3 px-4 font-bold">${b.trangThai} ${b.lyDo ? `<span class="text-xs text-rose-600 block">(${b.lyDo})</span>` : ''}</td>
+                    </tr>
+                `).join('');
+            } else {
+                sec.classList.add('hidden');
+            }
+        }
+
+        function bookTour(e, tourId) {
+            e.preventDefault();
+            if (!currentUser || currentUser.role !== 'USER') {
+                notify('Vui lòng đăng nhập tài khoản khách hàng để đặt tour!', 'error');
+                return switchTab('auth');
+            }
+            const tour = db.tours.find(t => t.id === tourId);
+            db.bookings.unshift({
+                id: Math.floor(100 + Math.random() * 900),
+                user: currentUser.user,
+                userName: currentUser.name,
+                tourTen: tour.ten,
+                ngayDi: document.getElementById(`date-${tourId}`).value,
+                soNguoi: document.getElementById(`qty-${tourId}`).value,
+                trangThai: 'Chờ xác nhận',
+                lyDo: ''
+            });
+            saveDB();
+            notify('Đặt tour thành công! Đang chờ Quản trị viên xác nhận.');
+            renderTours();
+        }
+
+        function renderHotels() {
+            document.getElementById('list-hotels').innerHTML = db.hotels.map(h => `
+                <div class="bg-white rounded-xl overflow-hidden shadow-sm border border-slate-200 flex flex-col sm:flex-row">
+                    <img src="${h.anh}" class="sm:w-60 h-48 sm:h-auto object-cover">
+                    <div class="p-5 flex flex-col justify-between">
+                        <div>
+                            <h2 class="text-xl font-bold text-slate-900">${h.ten}</h2>
+                            <p class="text-xs text-emerald-700 font-semibold mb-2">${h.diaChi}</p>
+                            <p class="text-sm text-slate-600 mb-4">${h.moTa}</p>
+                        </div>
+                        <a href="${h.web}" target="_blank" class="bg-slate-800 text-white text-xs font-bold px-4 py-2 rounded-lg w-fit">Truy cập Website Khách Sạn ↗</a>
+                    </div>
+                </div>
+            `).join('');
+
+            document.getElementById('list-vouchers').innerHTML = db.vouchers.map(v => `
+                <div class="bg-white p-4 rounded-xl border-2 border-dashed border-amber-300">
+                    <div class="flex justify-between items-center mb-1">
+                        <span class="bg-amber-100 text-amber-900 text-xs font-bold px-2 py-0.5 rounded">Hạng ${v.hang}</span>
+                        <span class="font-extrabold text-rose-600">Giảm ${v.giam}%</span>
+                    </div>
+                    <p class="font-bold text-sm">${v.ks}</p>
+                    <p class="text-xs text-slate-500 mb-2">${v.dk}</p>
+                    <div class="bg-slate-100 px-3 py-1.5 rounded flex justify-between items-center">
+                        <code class="font-bold text-emerald-700">${v.code}</code>
+                        <button onclick="navigator.clipboard.writeText('${v.code}'); notify('Đã sao chép mã ${v.code}')" class="text-xs font-bold text-slate-600">Sao chép</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderProfile() {
+            if (!currentUser) return switchTab('auth');
+            const myTier = db.hangs.find(h => h.ten === currentUser.hang) || db.hangs[0];
+            document.getElementById('profile-content').innerHTML = `
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 h-fit">
+                    <h2 class="text-xl font-bold mb-4">Thông Tin Cá Nhân</h2>
+                    <form onsubmit="updateProfile(event)" class="space-y-3 text-sm">
+                        <div><label class="font-bold text-slate-500 text-xs">HỌ TÊN</label><input type="text" id="prof-name" value="${currentUser.name}" class="w-full px-3 py-2 border rounded-lg"></div>
+                        <div><label class="font-bold text-slate-500 text-xs">EMAIL</label><input type="text" value="${currentUser.email}" disabled class="w-full px-3 py-2 border bg-slate-100 rounded-lg"></div>
+                        <div><label class="font-bold text-slate-500 text-xs">SỐ ĐIỆN THOẠI</label><input type="text" id="prof-phone" value="${currentUser.phone}" class="w-full px-3 py-2 border rounded-lg"></div>
+                        <button type="submit" class="w-full bg-emerald-600 text-white font-bold py-2.5 rounded-lg">Lưu Thay Đổi</button>
+                    </form>
+                </div>
+                <div class="md:col-span-2 space-y-6">
+                    <div class="bg-gradient-to-r from-amber-500 to-yellow-600 text-white p-6 rounded-2xl shadow">
+                        <span class="text-xs uppercase font-bold">Hạng Thành Viên Hiện Tại</span>
+                        <h2 class="text-3xl font-extrabold my-1">Hạng ${myTier.ten}</h2>
+                        <p class="text-sm"><b>Quyền lợi:</b> ${myTier.ql}</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200 space-y-3">
+                        <h3 class="font-bold text-lg">Hệ Thống 5 Hạng Thành Viên</h3>
+                        ${db.hangs.map(h => `
+                            <div class="p-3 rounded-xl border ${h.ten === currentUser.hang ? 'border-amber-400 bg-amber-50' : 'border-slate-200'}">
+                                <div class="flex justify-between font-bold text-sm"><span>Hạng ${h.ten}</span><span class="text-slate-500 text-xs">${h.dk}</span></div>
+                                <p class="text-xs text-slate-600 mt-1">${h.ql}</p>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>`;
+        }
+
+        function updateProfile(e) {
+            e.preventDefault();
+            currentUser.name = document.getElementById('prof-name').value;
+            currentUser.phone = document.getElementById('prof-phone').value;
+            const idx = db.users.findIndex(u => u.user === currentUser.user);
+            if (idx !== -1) db.users[idx] = currentUser;
+            localStorage.setItem('tnh26_user', JSON.stringify(currentUser));
+            saveDB();
+            renderNavAuth();
+            notify('Cập nhật thông tin thành công!');
+        }
+
+        function renderAdmin() {
+            if (!currentUser || currentUser.role !== 'ADMIN') return switchTab('auth');
+            document.getElementById('adm-diadiem').innerHTML = db.diadiems.map(d => `<option value="${d.id}">${d.ten}</option>`).join('');
+            
+            document.getElementById('admin-bookings-table').innerHTML = db.bookings.map(b => `
+                <tr>
+                    <td class="py-3 px-3 font-bold">#${b.id}</td>
+                    <td class="py-3 px-3">${b.userName}</td>
+                    <td class="py-3 px-3">${b.tourTen}</td>
+                    <td class="py-3 px-3">${b.ngayDi} (${b.soNguoi} khách)</td>
+                    <td class="py-3 px-3 font-bold">${b.trangThai}</td>
+                    <td class="py-3 px-3">
+                        ${b.trangThai === 'Chờ xác nhận' ? `
+                            <button onclick="adminBooking(${b.id}, 'Đã xác nhận')" class="bg-emerald-600 text-white px-2.5 py-1 rounded text-xs font-bold">Xác nhận</button>
+                            <button onclick="adminBooking(${b.id}, 'Đã hủy')" class="bg-rose-600 text-white px-2.5 py-1 rounded text-xs font-bold">Hủy</button>
+                        ` : '<span class="text-xs text-slate-400">Đã xử lý</span>'}
+                    </td>
+                </tr>
+            `).join('');
+
+            document.getElementById('admin-users-list').innerHTML = db.users.filter(u => u.role === 'USER').map(u => `
+                <div class="flex justify-between items-center p-3 bg-slate-50 rounded-lg">
+                    <div><b>${u.name}</b> (${u.user}) - Hạng ${u.hang}<span class="block text-xs text-slate-500">Trạng thái: <b>${u.status}</b></span></div>
+                    <button onclick="toggleUserStatus('${u.user}')" class="px-3 py-1 rounded text-xs font-bold text-white ${u.status === 'Hoạt động' ? 'bg-rose-600' : 'bg-emerald-600'}">
+                        ${u.status === 'Hoạt động' ? 'Khóa TK' : 'Mở khóa'}
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function adminBooking(id, status) {
+            const b = db.bookings.find(x => x.id === id);
+            if (status === 'Đã hủy') {
+                const reason = prompt('Nhập lý do hủy đặt tour:');
+                if (!reason) return notify('Bắt buộc nhập lý do hủy!', 'error');
+                b.lyDo = reason;
+            }
+            b.trangThai = status;
+            saveDB();
+            renderAdmin();
+            notify(`Đã cập nhật đơn #${id} sang: ${status}`);
+        }
+
+        function adminAddArticle(e) {
+            e.preventDefault();
+            db.baiviets.unshift({
+                id: Date.now(),
+                diaDiemId: document.getElementById('adm-diadiem').value,
+                nam: document.getElementById('adm-nam').value,
+                chuDe: document.getElementById('adm-chude').value,
+                tieuDe: document.getElementById('adm-title').value,
+                nguon: document.getElementById('adm-source').value,
+                link: document.getElementById('adm-link').value,
+                ngay: new Date().toISOString().split('T')[0],
+                ai: document.getElementById('adm-ai').value,
+                noiDung: document.getElementById('adm-content').value
+            });
+            saveDB();
+            e.target.reset();
+            notify('Đã đăng bài viết & cập nhật lên Timeline!');
+        }
+
+        function toggleUserStatus(username) {
+            const u = db.users.find(x => x.user === username);
+            u.status = (u.status === 'Hoạt động') ? 'Bị khóa' : 'Hoạt động';
+            saveDB();
+            renderAdmin();
+            notify(`Đã cập nhật trạng thái tài khoản ${username}`);
+        }
+
+        // Khởi chạy ban đầu
+        saveDB();
+        renderNavAuth();
+        initFilters();
+        renderHome();
+        lucide.createIcons();
+        resolveMissingDestinationPhotos();
+    </script>
+</body>
+</html>
